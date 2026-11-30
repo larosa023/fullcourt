@@ -1,31 +1,29 @@
 {
   "season": "2026-27",
-  "updated": "2026-11-23",
+  "updated": "2026-11-30",
   "note": "Media rankings gathered from sportsbook odds, prediction markets and the NBA.com Kia MVP and Rookie ladders. Odds and market prices become an implied chance; ladder ranks become a share of the vote. Each source counts the same.",
   "races": {
     "mvp": [
-      { "name": "Kia MVP Ladder", "via": "NBA.com", "url": "https://www.nba.com/news/kia-mvp-ladder-nov-20-2026", "date": "2026-11-20", "kind": "points",
-        "list": [["Luka Doncic", 15], ["Victor Wembanyama", 14], ["Giannis Antetokounmpo", 13], ["Jayson Tatum", 12], ["Nikola Jokic", 11], ["Alperen Sengun", 10], ["Tyrese Maxey", 9], ["Shai Gilgeous-Alexander", 8], ["Cade Cunningham", 7], ["Karl-Anthony Towns", 6], ["Cooper Flagg", 5], ["Stephen Curry", 4], ["Deni Avdija", 3], ["Jamal Murray", 2], ["Jalen Brunson", 1]] },
-      { "name": "DraftKings odds", "via": "VegasInsider", "url": "https://www.vegasinsider.com/nba/odds/mvp/", "date": "2026-11-22", "kind": "odds",
-        "list": [["Victor Wembanyama", -105], ["Luka Doncic", 135], ["Jayson Tatum", 1800], ["Shai Gilgeous-Alexander", 1800], ["Nikola Jokic", 2800], ["Cade Cunningham", 4500], ["Giannis Antetokounmpo", 5000], ["Tyrese Maxey", 10000], ["Cooper Flagg", 15000]] },
-      { "name": "FanDuel odds", "via": "VegasInsider", "url": "https://www.vegasinsider.com/nba/odds/mvp/", "date": "2026-11-22", "kind": "odds",
-        "list": [["Victor Wembanyama", -110], ["Luka Doncic", 140], ["Jayson Tatum", 2000], ["Shai Gilgeous-Alexander", 2000], ["Nikola Jokic", 2500], ["Cade Cunningham", 4000], ["Giannis Antetokounmpo", 4000], ["Tyrese Maxey", 15000], ["Cooper Flagg", 30000]] },
-      { "name": "Kalshi market", "via": "Kalshi", "url": "https://kalshi.com/nba/mvp-odds", "date": "2026-11-23", "kind": "odds",
-        "list": [["Victor Wembanyama", -127], ["Luka Doncic", 245], ["Shai Gilgeous-Alexander", 1900], ["Giannis Antetokounmpo", 2400], ["Jayson Tatum", 2400], ["Nikola Jokic", 2400], ["Cade Cunningham", 4900], ["Tyrese Maxey", 4900], ["Alperen Sengun", 9900], ["Amen Thompson", 9900]] }
+      { "name": "Kia MVP Ladder", "via": "NBA.com", "url": "https://www.nba.com/news/kia-mvp-ladder-nov-27-2026", "date": "2026-11-27", "kind": "points",
+        "list": [["Luka Doncic", 15], ["Victor Wembanyama", 14], ["Giannis Antetokounmpo", 13], ["Nikola Jokic", 12], ["Alperen Sengun", 11], ["Karl-Anthony Towns", 10], ["Jayson Tatum", 9], ["Shai Gilgeous-Alexander", 8], ["Cooper Flagg", 7], ["Tyrese Maxey", 6], ["Cade Cunningham", 5], ["Deni Avdija", 4], ["Jamal Murray", 3], ["Jalen Brunson", 2], ["Anthony Davis", 1]] },
+      { "name": "DraftKings odds", "via": "VegasInsider", "url": "https://www.vegasinsider.com/nba/odds/mvp/", "date": "2026-11-28", "kind": "odds",
+        "list": [["Victor Wembanyama", -125], ["Luka Doncic", 150], ["Jayson Tatum", 2200], ["Shai Gilgeous-Alexander", 2500], ["Nikola Jokic", 2800], ["Giannis Antetokounmpo", 4500], ["Cade Cunningham", 8000], ["Cooper Flagg", 10000], ["Tyrese Maxey", 12000]] },
+      { "name": "FanDuel odds", "via": "VegasInsider", "url": "https://www.vegasinsider.com/nba/odds/mvp/", "date": "2026-11-28", "kind": "odds",
+        "list": [["Victor Wembanyama", -145], ["Luka Doncic", 170], ["Jayson Tatum", 2700], ["Shai Gilgeous-Alexander", 2700], ["Nikola Jokic", 2700], ["Giannis Antetokounmpo", 3500], ["Cade Cunningham", 10000], ["Tyrese Maxey", 20000], ["Cooper Flagg", 30000]] },
+      { "name": "Kalshi market", "via": "Kalshi", "url": "https://kalshi.com/nba/mvp-odds", "date": "2026-11-30", "kind": "odds",
+        "list": [["Victor Wembanyama", -127], ["Luka Doncic", 257], ["Giannis Antetokounmpo", 2400], ["Nikola Jokic", 3233], ["Shai Gilgeous-Alexander", 3233], ["Jayson Tatum", 4900], ["Alperen Sengun", 9900], ["Amen Thompson", 9900]] }
     ],
     "roy": [
-      { "name": "Kia Rookie Ladder", "via": "NBA.com", "url": "https://www.nba.com/news/kia-rookie-ladder-november-18-2026", "date": "2026-11-18", "kind": "points",
-        "list": [["Yaxel Lendeborg", 10], ["Cameron Boozer", 9], ["Darius Acuff Jr.", 8], ["Darryn Peterson", 7], ["AJ Dybantsa", 6], ["Caleb Wilson", 5], ["Aday Mara", 4], ["Keaton Wagler", 3], ["Meleek Thomas", 2], ["Brayden Burries", 1]] },
-      { "name": "DraftKings odds", "via": "ESPN", "url": "https://www.espn.com/espn/betting/story/_/id/50453889/nba-awards-watch-mvp-rookie-year-2026-2027", "date": "2026-11-11", "kind": "odds",
-        "list": [["Yaxel Lendeborg", 190], ["Cameron Boozer", 220], ["Darius Acuff Jr.", 340], ["AJ Dybantsa", 750], ["Caleb Wilson", 900], ["Darryn Peterson", 1600], ["Keaton Wagler", 8000], ["Kingston Flemings", 10000]] },
-      { "name": "Sportsbook odds", "via": "CBS Sports", "url": "https://www.cbssports.com/nba/news/nba-rookie-of-the-year-race-yaxel-lendeborg-cameron-boozer-darryn-peterson-aj-dybantsa/", "date": "2026-11-13", "kind": "odds",
-        "list": [["Yaxel Lendeborg", 115], ["Cameron Boozer", 290], ["Darius Acuff Jr.", 320], ["AJ Dybantsa", 1600], ["Darryn Peterson", 1600], ["Caleb Wilson", 4000], ["Brayden Burries", 10000], ["Keaton Wagler", 10000], ["Aday Mara", 10000], ["Bennett Stirtz", 10000]] },
-      { "name": "Polymarket market", "via": "Covers", "url": "https://www.covers.com/nba/rookie-of-the-year-odds", "date": "2026-11-12", "kind": "odds",
-        "list": [["Yaxel Lendeborg", 100], ["Cameron Boozer", 400], ["Darius Acuff Jr.", 426], ["Darryn Peterson", 1329], ["AJ Dybantsa", 1567], ["Caleb Wilson", 2400], ["Aday Mara", 4900]] }
+      { "name": "Kia Rookie Ladder", "via": "NBA.com", "url": "https://www.nba.com/news/kia-rookie-ladder-november-25-2026", "date": "2026-11-25", "kind": "points",
+        "list": [["Darius Acuff Jr.", 10], ["Cameron Boozer", 9], ["AJ Dybantsa", 8], ["Yaxel Lendeborg", 7], ["Aday Mara", 6], ["Caleb Wilson", 5], ["Darryn Peterson", 4], ["Brayden Burries", 3], ["Mikel Brown Jr.", 2], ["Meleek Thomas", 1]] },
+      { "name": "DraftKings odds", "via": "Sportsbook Review", "url": "https://www.sportsbookreview.com/picks/nba/basketball-rookie-of-the-year/", "date": "2026-11-25", "kind": "odds",
+        "list": [["Yaxel Lendeborg", 125], ["Darius Acuff Jr.", 150], ["Caleb Wilson", 600], ["AJ Dybantsa", 900], ["Darryn Peterson", 1500], ["Cameron Boozer", 1500]] },
+      { "name": "Kalshi market", "via": "Kalshi", "url": "https://kalshi.com/nba/rookie-of-the-year-odds", "date": "2026-11-30", "kind": "odds",
+        "list": [["Darius Acuff Jr.", 203], ["Yaxel Lendeborg", 270], ["AJ Dybantsa", 900], ["Cameron Boozer", 1011], ["Darryn Peterson", 1567], ["Caleb Wilson", 4900], ["Aday Mara", 9900]] }
     ],
     "dpoy": [
-      { "name": "DraftKings odds", "via": "ESPN", "url": "https://www.espn.com/espn/betting/story/_/id/50453889/nba-awards-watch-mvp-rookie-year-2026-2027", "date": "2026-11-11", "kind": "odds",
-        "list": [["Victor Wembanyama", -450], ["Scottie Barnes", 1600], ["Ausar Thompson", 1600], ["Rudy Gobert", 3500]] },
+      { "name": "BetMGM odds", "via": "Sportsbook Review", "url": "https://www.sportsbookreview.com/picks/nba/basketball-defensive-player-of-the-year-odds/", "date": "2026-11-25", "kind": "odds",
+        "list": [["Victor Wembanyama", -450], ["Rudy Gobert", 1700], ["Ausar Thompson", 2500], ["Scottie Barnes", 4000], ["Donovan Clingan", 5000]] },
       { "name": "FanDuel odds", "via": "VegasInsider", "url": "https://www.vegasinsider.com/nba/odds/defensive-player-of-the-year/", "date": "2026-11-16", "kind": "odds",
         "list": [["Victor Wembanyama", -400], ["Scottie Barnes", 1500], ["Ausar Thompson", 1500], ["Rudy Gobert", 5000], ["Walker Kessler", 5000], ["Bam Adebayo", 5000], ["Donovan Clingan", 5000], ["Evan Mobley", 5000], ["Amen Thompson", 7500], ["OG Anunoby", 10000]] },
       { "name": "Kalshi market", "via": "Kalshi", "url": "https://kalshi.com/markets/kxnbadpoy/nba-defensive-player-of-the-year/kxnbadpoy-27", "date": "2026-11-16", "kind": "odds",
