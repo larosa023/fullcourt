@@ -18,7 +18,7 @@ function loadDraft() {
 }
 const DCOL = { nba: 'mens-college-basketball', wnba: 'womens-college-basketball' };
 const DWEB = lg => `https://site.web.api.espn.com/apis/common/v3/sports/basketball/${DCOL[lg]}`;
-const dHead = (lg, id, w = 200) => { const px = hsW(w), b = px <= 120 ? 96 : px <= 200 ? 200 : 400; return CDN(`/i/headshots/${DCOL[lg]}/players/full/${id}.png`, b, Math.round(b * 254 / 350)); };
+const dHead = (lg, id, w = 200) => { const own = ownHead(id, DCOL[lg]); if (own) return own; const px = hsW(w), b = px <= 120 ? 96 : px <= 200 ? 200 : 400; return CDN(`/i/headshots/${DCOL[lg]}/players/full/${id}.png`, b, Math.round(b * 254 / 350)); };
 const dSchool = (tid, s = 40) => tid ? `<img class="dr-sch" src="${CDN(`/i/teamlogos/ncaa/500/${tid}.png`, imgBucket(s), imgBucket(s))}" alt="" loading="lazy" draggable="false" onerror="this.remove()">` : '';
 function dFace(lg, p, cls, w) {
   const mono = `<div class="${cls} dr-mono"${p.color ? ` style="--mc:#${p.color}"` : ''}><span>${esc(initials(p.name))}</span></div>`;

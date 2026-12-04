@@ -174,7 +174,11 @@ const logoSrc = (abbr, sizeIn = 80, dark = isDark()) => {
 const NOLOGO = "this.onerror=null;this.src='data:image/svg+xml,'+encodeURIComponent('<svg xmlns=&quot;http://www.w3.org/2000/svg&quot; viewBox=&quot;0 0 40 40&quot;><circle cx=&quot;20&quot; cy=&quot;20&quot; r=&quot;19&quot; fill=&quot;#888&quot; fill-opacity=&quot;.22&quot;/><text x=&quot;20&quot; y=&quot;25&quot; text-anchor=&quot;middle&quot; font-family=&quot;sans-serif&quot; font-weight=&quot;700&quot; font-size=&quot;13&quot; fill=&quot;#888&quot;>'+(this.dataset.ab||'').slice(0,4)+'</text></svg>')";
 const logo = (abbr, size = 80, cls = 'lg') =>
   `<img class="${cls}" data-ab="${esc(abbr)}" data-s="${size}" src="${logoSrc(abbr, size)}" alt="" loading="lazy" draggable="false" onerror="${IS_C ? `this.onerror=function(){${NOLOGO}};this.src='${logoSrc(abbr, size, false)}'` : `this.onerror=null;this.src='${logoSrc(abbr, size, false)}'`}">`;
-const headSrc = (id, wIn = 350) => { const w = wIn <= 120 ? 96 : wIn <= 200 ? 200 : wIn <= 300 ? 300 : wIn <= 400 ? 400 : 700; /* up to 120: shown at most ~48 px wide */ return CDN(`/i/headshots/${LG}/players/full/${id}.png`, w, Math.round(w * 254 / 350)); };
+// photos added by hand for players ESPN has no headshot for: data/photos/espn/<league>/<ESPN id>.webp, 700×508 cut-outs
+// framed like ESPN's, used everywhere ESPN's headshot would be (player page, roster, share images)
+const OWN_HEAD = { 'mens-college-basketball': ['5471964'] };
+const ownHead = (id, lg = LG) => (OWN_HEAD[lg] || []).includes(String(id)) ? new URL(`data/photos/espn/${lg}/${id}.webp`, ASSET_BASE).href : '';
+const headSrc = (id, wIn = 350) => { const own = ownHead(id); if (own) return own; const w = wIn <= 120 ? 96 : wIn <= 200 ? 200 : wIn <= 300 ? 300 : wIn <= 400 ? 400 : 700; /* up to 120: shown at most ~48 px wide */ return CDN(`/i/headshots/${LG}/players/full/${id}.png`, w, Math.round(w * 254 / 350)); };
 // photo sizes on the page are written for a sharp (2x) screen; a 1x screen (most desktop monitors) gets half the pixels,
 // which for a headshot is a quarter of the download (a 400 px one is ~150 KB, a 200 px one ~40 KB)
 const hsW = w => w * Math.min(2, Math.max(1, devicePixelRatio || 1)) / 2;
@@ -1916,7 +1920,7 @@ async function openTeam(id) {
       <div class="card-h"><h4 class="h-display" style="font-size:18px;margin:0">Roster</h4><span class="eyebrow">${athletes.length} players</span></div>
       <div class="roster">${athletes.map((a, i) => `
         <button class="rp enter" style="--i:${i};--tc:${tc}" data-player="${a.id}">
-          <div class="ph"><span class="jn">${esc(a.jersey ?? '')}</span>${a.headshot?.href ? face(a.id, a.displayName, '', 350) : `<div class="avatar" style="position:absolute;inset:0;font-size:34px">${esc(initials(a.displayName))}</div>`}
+          <div class="ph"><span class="jn">${esc(a.jersey ?? '')}</span>${a.headshot?.href || ownHead(a.id) ? face(a.id, a.displayName, '', 350) : `<div class="avatar" style="position:absolute;inset:0;font-size:34px">${esc(initials(a.displayName))}</div>`}
           ${a.injuries?.length ? `<span class="badge">${esc(a.injuries[0].status || 'Injured')}</span>` : ''}</div>
           <div class="in"><b>${esc(a.displayName)}</b><span>${esc(a.position?.abbreviation || '')}${a.displayHeight ? ' · ' + esc(a.displayHeight) : ''}${a.age ? ' · ' + a.age + ' yrs' : ''}</span></div>
         </button>`).join('')}</div>
