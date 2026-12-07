@@ -1,6 +1,6 @@
 {
   "season": "2026-27",
-  "updated": "2026-11-30",
+  "updated": "2026-12-07",
   "note": "Media rankings gathered from sportsbook odds, prediction markets and the NBA.com Kia MVP and Rookie ladders. Odds and market prices become an implied chance; ladder ranks become a share of the vote. Each source counts the same.",
   "races": {
     "mvp": [
@@ -32,8 +32,8 @@
     "smoy": [
       { "name": "DraftKings odds", "via": "ESPN", "url": "https://www.espn.com/espn/betting/story/_/id/50453889/nba-awards-watch-mvp-rookie-year-2026-2027", "date": "2026-11-11", "kind": "odds",
         "list": [["Payton Pritchard", 180], ["Jrue Holiday", 425], ["CJ McCollum", 1200], ["Jared McCain", 1800], ["Aaron Wiggins", 2000], ["Anthony Black", 2200]] },
-      { "name": "FanDuel odds", "via": "VegasInsider", "url": "https://www.vegasinsider.com/nba/odds/sixth-man/", "date": "2026-11-15", "kind": "odds",
-        "list": [["Payton Pritchard", 200], ["Jrue Holiday", 300], ["CJ McCollum", 1500], ["Jared McCain", 2000], ["Aaron Wiggins", 2000], ["Anthony Black", 2000], ["Anfernee Simons", 3000], ["Terrence Shannon Jr.", 3000], ["Daniss Jenkins", 3000]] },
+      { "name": "FanDuel odds", "via": "Sportsbook Review", "url": "https://www.sportsbookreview.com/picks/nba/basketball-sixth-man-of-the-year-odds/", "date": "2026-12-01", "kind": "odds",
+        "list": [["Jrue Holiday", 175], ["Payton Pritchard", 320], ["Terrence Shannon Jr.", 1600], ["Jared McCain", 1800], ["Anthony Black", 1800]] },
       { "name": "Kalshi market", "via": "Kalshi", "url": "https://kalshi.com/markets/kxnbasixth/nba-sixth-man-of-the-year/kxnbasixth-27", "date": "2026-11-16", "kind": "odds",
         "list": [["Payton Pritchard", 138], ["Anfernee Simons", 567], ["Jared McCain", 1567]] }
     ]
