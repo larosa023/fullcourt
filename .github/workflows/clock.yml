@@ -1,0 +1,22 @@
+# Clock: keeps time for the scheduled jobs, because GitHub skips most scheduled runs (see tools/clock.mjs).
+# Each run lasts about 5¾ hours and then starts a fresh copy of itself; the watchdog starts it again if it ever stops.
+name: clock
+on:
+  workflow_dispatch:
+    inputs:
+      runner: { description: 'Machine type (the watchdog picks another one when the usual type is stuck)', type: choice, options: [ubuntu-latest, ubuntu-24.04, ubuntu-22.04], default: ubuntu-latest }
+permissions: { actions: write, contents: read }
+concurrency: { group: clock, cancel-in-progress: true } # only one clock at a time: a new one replaces the old
+jobs:
+  tick:
+    runs-on: ${{ inputs.runner || 'ubuntu-latest' }}
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Keep time
+        run: node tools/clock.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RUNNER_TYPE: ${{ inputs.runner || 'ubuntu-latest' }}

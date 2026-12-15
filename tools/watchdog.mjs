@@ -15,7 +15,7 @@ const REPO = process.env.GH_REPO || process.env.GITHUB_REPOSITORY || 'larosa023/
 const ME = process.env.MY_RUNNER || 'ubuntu-22.04';
 const DRY = !!process.env.DRY, FIX = process.env.FIXTURE ? JSON.parse(readFileSync(process.env.FIXTURE, 'utf8')) : null;
 const QUEUE_MIN = 8, LOOKBACK_MIN = 120;
-const SKIP = /\/(watchdog|desktop)\.yml$/; // itself, and the Windows build (a different kind of machine)
+const SKIP = /\/(watchdog|desktop|clock)\.yml$/; // itself, the Windows build (a different kind of machine), and the clock (checked below)
 const now = FIX?.now ? Date.parse(FIX.now) : Date.now();
 const gh = (path, ...args) => JSON.parse(execFileSync('gh', ['api', `repos/${REPO}${path}`, ...args], { encoding: 'utf8', maxBuffer: 64e6 }) || 'null');
 const post = (path, fields = {}) => { if (DRY || FIX) return null; const a = ['api', '-X', 'POST', `repos/${REPO}${path}`]; for (const [k, v] of Object.entries(fields)) a.push('-f', `${k}=${v}`); return execFileSync('gh', a, { encoding: 'utf8' }); };
@@ -59,5 +59,12 @@ if (!FIX && !cant.length) {
     const h = gh('/actions/workflows/health.yml/runs?per_page=1').workflow_runs?.[0];
     if (!h || mins(h.created_at) > 8 * 60) { post('/actions/workflows/health.yml/dispatches', { ref: 'main', 'inputs[runner]': ME }); console.log(`health check last started ${h ? Math.round(mins(h.created_at) / 60) + ' h' : 'never'} ago: started it`); }
   } catch (e) { console.log('could not check the health job:', String(e.message).split('\n')[0]); }
+}
+// the clock (tools/clock.mjs) starts the scheduled jobs that GitHub skips: if no clock is running, start one
+if (!FIX) {
+  try {
+    const c = gh('/actions/workflows/clock.yml/runs?per_page=3').workflow_runs || [];
+    if (!c.some(r => r.status !== 'completed')) { post('/actions/workflows/clock.yml/dispatches', { ref: 'main', 'inputs[runner]': ME }); console.log(`no clock running${DRY ? ' (would start one)' : ': started one'}`); }
+  } catch (e) { console.log('could not check the clock:', String(e.message).split('\n')[0]); }
 }
 if (FIX) console.log(JSON.stringify({ did, cant }));
