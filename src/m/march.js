@@ -73,7 +73,7 @@ async function renderMarch(wrap, ctrl) {
   }
   wrap.innerHTML = `${ctrl}<div class="mm">${head}${body}
     <p class="mm-note">${X.runs.toLocaleString()} simulated seasons, updated ${esc(new Date(X.at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}: the rest of the regular season, every conference tournament, Selection Sunday (68 teams: the conference champions plus the best at-large resumes) and the tournament. Ratings come from this season's results with the opponent and home court taken out, pulled toward last season while the sample is small${key === 'ncaam' ? ', blended with ESPN\'s Basketball Power Index' : ''}. Tap any team for its odds.</p></div>`;
-  $$('.seg', wrap).forEach(s => requestAnimationFrame(() => placeKnob(s)));
+  requestAnimationFrame(() => placeKnobs($$('.seg', wrap)));
   $$('.tbl-wrap', wrap).forEach(dragScroll);
   if (!wrap._mm) {
     wrap._mm = true;

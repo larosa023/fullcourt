@@ -165,7 +165,7 @@ async function renderPastDrafts(root, modes) {
     <ol class="dc-list">${list.map(row).join('')}</ol>
     <p class="odds-note">Picks from ESPN; careers and honours from Basketball-Reference, updated daily. Tap a player for his page or a team for theirs.</p>
   </div>`;
-  $$('.seg', root).forEach(s => requestAnimationFrame(() => placeKnob(s)));
+  requestAnimationFrame(() => placeKnobs($$('.seg', root)));
   wirePast(root);
 }
 
@@ -203,7 +203,7 @@ async function renderTeamDrafts(root, modes) {
     <ol class="dc-list">${list.map(row).join('') || '<li class="dh-none">No picks found.</li>'}</ol>
     <p class="odds-note">The picks this franchise made on draft night (picks traded away before the draft count for the team that made them; draft-night trades are in the notes). Careers and honours from Basketball-Reference.</p>
   </div>`;
-  $$('.seg', root).forEach(s => requestAnimationFrame(() => placeKnob(s)));
+  requestAnimationFrame(() => placeKnobs($$('.seg', root)));
   wirePast(root);
 }
 

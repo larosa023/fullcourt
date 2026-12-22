@@ -416,12 +416,25 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
 });
 
 /* ================= segmented control knob ================= */
-function placeKnob(seg) { placeKnobs([seg]); }
-// several at once: measure them all, then move them all (measuring and moving in turn re-lays-out the page each time)
+// Every request made while a page is being drawn is collected and handled once, at the end of that drawing (a
+// microtask): measure them all, then move them all. Measuring each one as it was asked for, in between the drawing,
+// made the browser lay out the whole page again every time (five times when the Bets page opened).
+const knobQ = new Set(); let knobDue = false;
+function placeKnob(seg) { if (seg) placeKnobs([seg]); }
 function placeKnobs(segs) {
-  const m = [...segs].map(seg => { const k = $('.knob', seg), b = $('[aria-pressed="true"]', seg); return k && b ? [k, b.offsetWidth, b.offsetLeft] : null; });
-  for (const x of m) { if (!x) continue; const [k, w, l] = x; k.style.width = w + 'px'; k.style.transform = `translateX(${l - 3}px)`; k.style.left = '3px'; }
+  for (const s of segs) if (s) knobQ.add(s);
+  if (knobDue || !knobQ.size) return;
+  knobDue = true;
+  queueMicrotask(() => {
+    knobDue = false;
+    const list = [...knobQ].filter(s => s.isConnected); knobQ.clear();
+    const m = list.map(seg => { const k = $('.knob', seg), b = $('[aria-pressed="true"]', seg); return k && b ? [k, b.offsetWidth, b.offsetLeft] : null; });
+    for (const x of m) { if (!x) continue; const [k, w, l] = x; k.style.width = w + 'px'; k.style.transform = `translateX(${l - 3}px)`; k.style.left = '3px'; }
+  });
 }
+// A card's rise-in animation holds its last frame forever unless it's taken off when it ends, which keeps every card
+// on its own graphics layer (more work for every frame of scrolling). The end state is the card's normal look.
+document.addEventListener('animationend', e => { if (e.animationName === 'rise' && e.target.classList?.contains('enter')) e.target.classList.remove('enter'); });
 
 /* ================= routing ================= */
 const VIEWS = ['scores', 'standings', 'teams', 'leaders', 'compare', 'bets', 'replay', 'cap', 'history', 'draft'];
@@ -678,6 +691,7 @@ let holdT = 0;
 function holdScroll(el = $('#v-scores')) {
   if (!el) return () => {};
   const y = window.scrollY;
+  if (y < 1) return () => {}; // at the top there's no place to keep, and measuring here re-lays-out the page mid-draw
   el.style.minHeight = el.offsetHeight + 'px';
   clearTimeout(holdT); holdT = setTimeout(() => { el.style.minHeight = ''; }, 3000);
   return () => { if (Math.abs(window.scrollY - y) > 1) window.scrollTo({ top: y, behavior: 'instant' }); };
@@ -789,7 +803,7 @@ function buildRail() {
   }
   rail.innerHTML = out.join('');
   dragScroll(rail);
-  centerRail(false);
+  requestAnimationFrame(() => centerRail(false)); // measured just before the next paint, once the rest is drawn
 }
 function centerRail(smooth = true) {
   const rail = $('#rail'), b = $(`[data-date="${S.date}"]`, rail);
@@ -2213,7 +2227,7 @@ function addIsleBtn(sheet, id) {
 
 /* ---------------- score ticker (desktop) ---------------- */
 function refreshTicker() {
-  if (innerWidth <= 760) return;
+  if (matchMedia('(max-width: 760px)').matches) return; // (reading the window's width here forced a full layout)
   if (S.date === S.today) { S.tickerGames = S.games; renderTicker(); return; }
   getJSON(`${API}/scoreboard?dates=${S.today}${SB_QS}`, { retries: 0 })
     .then(d => { S.tickerGames = (d.events || []).map(parseGame); renderTicker(); })
@@ -2872,6 +2886,19 @@ function lazy(name) {
     modP[name] = Promise.all([import(new URL(m.js, ASSET_BASE).href), css]).then(([x]) => x).catch(e => { delete modP[name]; staleCheck(); throw e; });
   }
   return modP[name];
+}
+// Once the page has settled, fetch the main sections' code in the background, so the first tap on Bets, History, the
+// draft or a game opens at once instead of waiting for a download (and works offline from the home-screen app, which
+// keeps a copy). Not on a data saver or a very slow connection, and not in the Windows app's mini scoreboard.
+if (!IS_MINI) {
+  const c = navigator.connection;
+  if (!c?.saveData && !/2g/.test(c?.effectiveType || '')) setTimeout(() => (window.requestIdleCallback || (f => setTimeout(f, 1)))(() => {
+    for (const n of ['h2h', 'betdesk', 'bets', 'history', 'draft', 'compare', 'cap', 'replay']) {
+      const m = MODS[n]; if (!m || modP[n]) continue;
+      const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = new URL(m.js, ASSET_BASE).href; document.head.append(l);
+      if (m.css) fetch(new URL(m.css, ASSET_BASE).href, { priority: 'low' }).catch(() => {});
+    }
+  }, { timeout: 5000 }), 6000);
 }
 // A part that won't load is usually a sign Fullcourt was updated while this page was open (its old files are gone).
 // If the site now has a newer build, reload into it (at most once a minute) instead of leaving a broken button.

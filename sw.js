@@ -28,9 +28,9 @@ self.addEventListener('fetch', e => {
       if (r.ok && isShell) { const copy = r.clone(); caches.open(SHELL).then(c => c.put('./', copy)); }
       return r;
     });
-    // On a weak signal the page can take many seconds to arrive. After 2.5 seconds, open the saved copy instead
+    // On a weak signal the page can take many seconds to arrive. After 1.5 seconds, open the saved copy instead
     // (the download carries on and is saved for next time). No saved copy, or a different page: wait for the network.
-    const slow = isShell ? new Promise(res => setTimeout(res, 2500)).then(saved) : null;
+    const slow = isShell ? new Promise(res => setTimeout(res, 1500)).then(saved) : null;
     e.respondWith((slow ? Promise.race([net.catch(() => null), slow]).then(r => r || net) : net).catch(() => saved().then(r => r || Response.error())));
     return;
   }

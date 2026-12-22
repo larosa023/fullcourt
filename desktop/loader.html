@@ -12,12 +12,21 @@
 /* The Windows app's front door. It loads the newest Fullcourt from GitHub Pages, so site changes reach the app the moment
    they're published, with no app update. The page keeps this app's own address, so your saved settings, picks, bets and
    mock drafts stay put. Offline, or if GitHub Pages is slow (3 s), it opens the copy built into the app (app.html).
-   The mini scoreboard (mini.html) opens through this same page, so it's always current too. */
+   The mini scoreboard (mini.html) opens through this same page, so it's always current too.
+   Speed (1.5.0): the site's stylesheet is kept here between launches (its name changes with every update, so a kept copy
+   is only used while it's still the current one), and the main script is asked for while the page itself is still on
+   its way, instead of one after the other. Opening (and reopening from the tray) waits for one round trip, not three. */
 (async () => {
   const REMOTE = 'https://larosa023.github.io/fullcourt/';
+  const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   let html = null, base = '';
   const local = /[?&]local\b/.test(location.search) || sessionStorage.getItem('fc-local') === '1';
   if (!local && navigator.onLine !== false) {
+    // the main script the last launch used: most launches it's still current, so start it now (into the browser's
+    // cache) while the page is fetched. If there's been an update the page asks for the new one as usual.
+    const lastCore = get('fc-ld-core');
+    if (lastCore && lastCore.startsWith(REMOTE)) fetch(lastCore, { mode: 'cors', credentials: 'same-origin' }).catch(() => {});
     try {
       const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 3000);
       const r = await fetch(REMOTE + 'index.html?t=' + Date.now(), { signal: ctl.signal, cache: 'no-store' });
@@ -26,18 +35,26 @@
     } catch (e) {}
   }
   if (!html) html = await (await fetch('app.html')).text();
-  if (base) html = html.replace(/(["'(])\.\/(assets|fonts|data|ocr)\//g, `$1${base}$2/`);
+  if (base) {
+    html = html.replace(/(["'(])\.\/(assets|fonts|data|ocr)\//g, `$1${base}$2/`);
+    const core = html.match(/"core":"([^"]+)"/)?.[1]; if (core) put('fc-ld-core', core);
+  }
   /* Put the stylesheet straight into the page. A page written in this way can paint before a linked stylesheet arrives,
      which flashed unstyled buttons for a moment (most visible in the mini scoreboard). */
   try {
     const m = html.match(/<link rel="stylesheet" href="([^"]+)">/);
     if (m) {
       const cssURL = new URL(m[1], base || location.href).href;
-      const r = await fetch(cssURL);
-      if (r.ok) {
-        const css = (await r.text()).replace(/url\((['"]?)([^'")]+)\1\)/g, (s, q, u) => /^(data:|https?:|#)/.test(u) ? s : `url(${q}${new URL(u, cssURL).href}${q})`);
-        html = html.replace(m[0], () => `<style>${css.replace(/<\/style/gi, '<\\/style')}</style>`);
+      let css = null;
+      try { const kept = JSON.parse(get('fc-ld-css') || 'null'); if (kept && kept.url === cssURL && kept.css) css = kept.css; } catch (e) {}
+      if (!css) {
+        const r = await fetch(cssURL);
+        if (r.ok) {
+          css = (await r.text()).replace(/url\((['"]?)([^'")]+)\1\)/g, (s, q, u) => /^(data:|https?:|#)/.test(u) ? s : `url(${q}${new URL(u, cssURL).href}${q})`);
+          put('fc-ld-css', JSON.stringify({ url: cssURL, css }));
+        }
       }
+      if (css) html = html.replace(m[0], () => `<style>${css.replace(/<\/style/gi, '<\\/style')}</style>`);
     }
   } catch (e) {}
   html = html.replace(/<head>/i, `<head><script>window.FC_BASE=${JSON.stringify(base || location.href.replace(/[^/]*([?#].*)?$/, ''))};window.FC_LIVE=${base ? 'true' : 'false'}<\/script>`);

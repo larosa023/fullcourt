@@ -192,7 +192,7 @@ async function renderDraft() {
         <ol class="dr-bl">${board.map(p => { const pk = pickOf[p.id]; return `<li><button class="dr-bi${pk ? ' gone' : ''}" data-dpro="${esc(p.id)}"><span class="dr-rk">${p.rk}</span>${dFace(lg, p, 'dr-bf', 80)}<span class="dr-bn"><b>${esc(p.name)}</b><small>${esc([p.pos, p.school].filter(Boolean).join(' · '))}</small></span>${pk ? `<em>#${pk.pick} ${esc(pk.team)}</em>` : ''}</button></li>`; }).join('') || '<li class="hy-note">No prospects match.</li>'}</ol>
       </aside>
     </div></div>`;
-  $$('.seg', root).forEach(s => requestAnimationFrame(() => placeKnob(s)));
+  requestAnimationFrame(() => placeKnobs($$('.seg', root)));
 }
 
 function dPicker(lg, L, pickNo) {
