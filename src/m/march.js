@@ -25,7 +25,7 @@ const mmSeason = X => `${X.season - 1}-${String(X.season).slice(2)}`;
 
 async function renderMarch(wrap, ctrl) {
   const key = mmKey();
-  if (!wrap.querySelector('.mm')) wrap.innerHTML = ctrl + '<div class="sk" style="height:520px;border-radius:16px"></div>';
+  if (!wrap.querySelector('.mm')) wrap.innerHTML = ctrl + '<div class="sk" style="height:520px;border-radius:16px"></div>'; placeKnobs($$('.seg', wrap));
   let D; try { D = await loadMarch(); } catch (e) { wrap.innerHTML = ctrl + '<div class="empty"><b>Bracketology didn\'t load</b>The data isn\'t reachable right now.<br><button class="btn" data-retry="standings">Try again</button></div>'; return; }
   const X = D[key];
   if (!X) { wrap.innerHTML = ctrl + '<div class="empty"><b>No projections yet</b></div>'; return; }
