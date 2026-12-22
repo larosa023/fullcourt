@@ -126,6 +126,32 @@ function patchList(box, items, enter) {
   box._pl = { items, first: box.firstElementChild };
 }
 
+// Update `a` to match `b`, keeping every element that didn't change: photos don't reload, nothing being read, scrolled or
+// hovered is pulled away, and the browser only lays out what moved. Styles set by code (a bar's width, a strip's edge
+// fades) stay unless the new version brings its own. skip(el): leave that element, and everything in it, alone.
+function morphDom(a, b, skip) {
+  if (skip?.(a, b) || a.isEqualNode(b)) return;
+  if (a.nodeType !== 1 || a.tagName !== b.tagName) { a.replaceWith(b); return; }
+  for (const { name } of [...a.attributes]) if (name !== 'style' && !b.hasAttribute(name)) a.removeAttribute(name);
+  for (const { name, value } of [...b.attributes]) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
+  let o = a.firstChild;
+  for (const n of [...b.childNodes]) {
+    if (!o) { a.append(n); continue; }
+    const next = o.nextSibling;
+    if (o.nodeType !== n.nodeType || (o.nodeType === 1 && o.tagName !== n.tagName)) o.replaceWith(n);
+    else if (o.nodeType === 1) morphDom(o, n, skip);
+    else if (o.nodeValue !== n.nodeValue) o.nodeValue = n.nodeValue;
+    o = next;
+  }
+  while (o) { const next = o.nextSibling; o.remove(); o = next; }
+}
+// run now if the page is on screen, otherwise once, when it's back: an open live game shouldn't keep downloading while
+// the app is minimized, in the tray or in the background on a phone
+function whenShown(fn) {
+  if (!document.hidden) { fn(); return; }
+  document.addEventListener('visibilitychange', function f() { if (document.hidden) return; document.removeEventListener('visibilitychange', f); fn(); });
+}
+
 // Two parts of a page asking for the same thing at the same moment (a team page's depth chart and its stat leaders,
 // say) share one download instead of making two.
 const inFlight = new Map();
@@ -429,7 +455,11 @@ function placeKnobs(segs) {
     knobDue = false;
     const list = [...knobQ].filter(s => s.isConnected); knobQ.clear();
     const m = list.map(seg => { const k = $('.knob', seg), b = $('[aria-pressed="true"]', seg); return k && b ? [k, b.offsetWidth, b.offsetLeft] : null; });
-    for (const x of m) { if (!x) continue; const [k, w, l] = x; k.style.width = w + 'px'; k.style.transform = `translateX(${l - 3}px)`; k.style.left = '3px'; }
+    for (const x of m) { if (!x) continue; const [k, w, l] = x;
+      // a switch that was just drawn has its highlight in place from the start; it only slides when you pick something
+      if (!k._put) { k._put = true; k.style.transition = 'none'; requestAnimationFrame(() => requestAnimationFrame(() => { k.style.transition = ''; })); }
+      k.style.width = w + 'px'; k.style.transform = `translateX(${l - 3}px)`; k.style.left = '3px';
+    }
   });
 }
 // A card's rise-in animation holds its last frame forever unless it's taken off when it ends, which keeps every card
@@ -885,7 +915,58 @@ function preWPLine(g) {
   const fav = h >= 0.5 ? g.home : g.away, pc = Math.round(Math.max(h, 1 - h) * 100);
   return `<div class="g-wp pre" title="Fullcourt's projection (team ratings, home court, injuries)"><span class="g-wp-bar" style="--a:${teamColor(g.away.id)};--h:${teamColor(g.home.id)}"><i style="width:${((1 - h) * 100).toFixed(1)}%"></i></span><span class="g-wp-t">${esc(fav.abbr)} ${pc}% · Fullcourt</span></div>`;
 }
+/* Hide scores: for watching a recorded game without spoilers. Live and final scores from the last week show as a blank
+   card until it's tapped; a game opened from anywhere else (search, the ticker, a team's schedule) asks first. It's the
+   "Scores" switch in Settings (fc-prefs), so it holds from the first paint, and games you've revealed stay revealed. */
+const EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.6 6.2A9.8 9.8 0 0 1 12 6c5.5 0 9 6 9 6a16 16 0 0 1-3 3.6M6.5 7.6A15.6 15.6 0 0 0 3 12s3.5 6 9 6a9 9 0 0 0 4-.9"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+const seenGames = (() => { try { return new Set(JSON.parse(sessionStorage.getItem('fc-seen') || '[]')); } catch (e) { return new Set(); } })();
+const hideOn = () => document.documentElement.classList.contains('no-scores');
+const hid = g => hideOn() && g.state !== 'pre' && !seenGames.has(String(g.id)) && Date.now() - Date.parse(g.date) < 7 * 864e5;
+function showScore(id) {
+  seenGames.add(String(id)); try { sessionStorage.setItem('fc-seen', JSON.stringify([...seenGames].slice(-200))); } catch (e) {}
+  hideChanged();
+}
+// redraw what's on screen after the switch, or one game, changes
+function hideChanged() {
+  $$('[data-hidescores]').forEach(b => { b.setAttribute('aria-pressed', hideOn()); b.classList.toggle('on', hideOn()); });
+  if (S.games.length) renderGames(false);
+  renderTicker(); liveTitle(); renderWatch(); renderPicks();
+  document.dispatchEvent(new Event('fc-hide'));
+}
+function toggleHide() {
+  const on = !hideOn(), p = LS_JSON('fc-prefs') || {};
+  if (on) { p.scores = false; seenGames.clear(); try { sessionStorage.removeItem('fc-seen'); } catch (e) {} } else delete p.scores;
+  lsSet('fc-prefs', Object.keys(p).length ? JSON.stringify(p) : null);
+  document.documentElement.classList.toggle('no-scores', on);
+  hideChanged();
+  toast(on ? 'Scores hidden. Tap a game to show its score' : 'Scores are showing again');
+}
+// the score, stats, clock and result all stay out of the page, not just out of sight
+function hiddenCard(g, i) {
+  const live = g.state === 'in';
+  const row = s => `<div class="trow">${logo(s.abbr, 68)}<div class="tname"><b>${s.rank ? `<i class="rk">${s.rank}</i>` : ''}${esc(s.name)}</b><span>&nbsp;</span></div><span class="score">–</span></div>`;
+  return `<button class="game hid${live ? ' live' : ''}${isFavGame(g) ? ' fav' : ''}" style="--i:${i}" data-showscore="${g.id}" aria-label="${esc(g.away.full)} at ${esc(g.home.full)}, ${live ? 'live' : 'final'}. Score hidden: tap to show it">
+    <div class="g-top"><span class="status${live ? ' live' : ''}">${live ? '<span class="dot on"></span>Live' : 'Final'}${isFavGame(g) ? '<span class="fav-tag" title="Your team">★ Your team</span>' : ''}</span><span class="tv">${esc(g.tv || '')}</span></div>
+    ${row(g.away)}${row(g.home)}
+    <div class="g-foot g-hid">${EYE_OFF}<span class="lead">Tap to show the score</span></div>
+  </button>`;
+}
+/* Keep the screen on while a live game or Multi-view is open on a phone or tablet. The browser lets go by itself when the
+   page goes to the background, so it's asked for again on the way back. */
+let wakeL = null, wakeBusy = false;
+async function awakeSync() {
+  const want = () => !document.hidden && 'wakeLock' in navigator && matchMedia('(pointer: coarse)').matches && !document.documentElement.classList.contains('no-awake') && stack.some(s => s.live);
+  if (wakeBusy) return; wakeBusy = true;
+  try {
+    if (want() && !wakeL) { wakeL = await navigator.wakeLock.request('screen'); wakeL.addEventListener('release', () => { wakeL = null; }); }
+    if (!want() && wakeL) { const w = wakeL; wakeL = null; await w.release(); }
+  } catch (e) {} finally { wakeBusy = false; }
+}
+document.addEventListener('visibilitychange', () => awakeSync());
+$$('[data-hidescores]').forEach(b => { b.setAttribute('aria-pressed', hideOn()); b.classList.toggle('on', hideOn()); });
+
 function gameCard(g, i) {
+  if (hid(g)) return hiddenCard(g, i);
   const live = g.state === 'in', post = g.state === 'post', pre = g.state === 'pre';
   const row = (s, side) => {
     const cls = post ? (s.winner ? 'win' : 'lose') : '';
@@ -1427,7 +1508,7 @@ function openSheet(title) {
 }
 function popSheet() {
   const s = stack.pop(); if (!s) return;
-  s.alive = false; s.timers.forEach(clearTimeout);
+  s.alive = false; s.timers.forEach(clearTimeout); if (s.live) awakeSync();
   s.el.style.transform = ''; s.el.classList.remove('open');
   setTimeout(() => { s.el.remove(); advPrune(true); }, 520);
   stack.at(-1)?.el.classList.remove('behind');
@@ -1506,7 +1587,7 @@ async function openGame(id, opts = {}) {
     try { d = await getJSON(`${API}/summary?event=${id}`); }
     catch (e) {
       if (first) sheet.body.innerHTML = `<div class="empty"><b>Game details didn't load</b><button class="btn" data-close-retry>Close</button></div>`;
-      sheet.timers.push(setTimeout(load, 20000));
+      sheet.timers.push(setTimeout(() => whenShown(load), 20000));
       return;
     }
     if (!sheet.alive) return;
@@ -1522,6 +1603,12 @@ async function openGame(id, opts = {}) {
     setTitle(sheet, `${sides[0].abbr} @ ${sides[1].abbr}`);
 
     const live = g.state === 'in', pre = g.state === 'pre';
+    if (hid({ id, date: g.date, state: g.state })) {
+      sheet.body.innerHTML = `<div class="empty gh-hid">${EYE_OFF}<b>${esc(sides[0].short)} at ${esc(sides[1].short)}</b>Scores are hidden, and this page is full of them.<div class="btn-row" style="justify-content:center;margin-top:14px"><button class="btn" data-ghshow>Show this game</button></div></div>`;
+      sheet.body.onclick = e => { if (e.target.closest('[data-ghshow]')) { showScore(id); load(); } };
+      return;
+    }
+    if (sheet.live !== live) { sheet.live = live; awakeSync(); }
     const sit = live ? situation(d) : null;
     if (sit) { S.sit[id] = sit; S.sitAt[id] = Date.now(); }
     const sitOf = s => sit?.teams?.[s.id] ? `<span class="gh-sit">${sitHTML(sit.teams[s.id])}</span>` : '';
@@ -1577,7 +1664,11 @@ async function openGame(id, opts = {}) {
     }
     const SX = '.tabs, .box-wrap, .ls-wrap, .pl-row.hs, .tbl-wrap';
     const keepX = fresh && !first ? $$(SX, sheet.body).map(el => el.scrollLeft) : [];
-    if (fresh) sheet.body.innerHTML = html;
+    const lay = !first && fresh && $('.g-layout', sheet.body);
+    if (lay) { // a live update: change only what moved (the tab's own content is drawn below, a playing clip is left alone)
+      const t = document.createElement('template'); t.innerHTML = html;
+      morphDom(lay, t.content.firstElementChild, (x, y) => x.id === 'gpane' || (x.classList?.contains('clips') && x.dataset.clips === y.dataset?.clips));
+    } else if (fresh) sheet.body.innerHTML = html;
     { const h2 = fresh && $('[data-h2h]', sheet.body); if (h2 && !S.h2hHTML?.[h2.dataset.h2h]) lazy('h2h').then(m => m.fillH2H(h2)).catch(() => {}); }
     // college and WNBA: ESPN often has no video, but a YouTube one may be in Replay
     const hls = fresh && $('[data-hlslot]', sheet.body);
@@ -1597,8 +1688,9 @@ async function openGame(id, opts = {}) {
       let drew = true;
       const put = h => {
         if (pane._h === h) { drew = false; return; }
-        const xs = pane._tabWas === tab ? $$(SX, pane).map(el => el.scrollLeft) : [];
-        pane.innerHTML = h; pane._h = h;
+        const same = pane._tabWas === tab && pane.firstElementChild, xs = same ? $$(SX, pane).map(el => el.scrollLeft) : [];
+        if (same) { const t = pane.cloneNode(false); t.innerHTML = h; morphDom(pane, t); } else pane.innerHTML = h;
+        pane._h = h;
         if (xs.some(Boolean)) { const now = $$(SX, pane); if (now.length === xs.length) now.forEach((el, i) => { if (xs[i]) el.scrollLeft = xs[i]; }); }
       };
       if (tab === 'court' || tab === 'rot' || tab === 'ast') pane._h = null;
@@ -1655,8 +1747,8 @@ async function openGame(id, opts = {}) {
     const plays = d.plays || [];
     lastPlayId = plays.at(-1)?.id || lastPlayId;
     first = false;
-    if (live) sheet.timers.push(setTimeout(load, 15000));
-    else if (pre && new Date(g.date) - Date.now() < 60 * 60e3) sheet.timers.push(setTimeout(load, 60000));
+    if (live) sheet.timers.push(setTimeout(() => whenShown(load), 15000));
+    else if (pre && new Date(g.date) - Date.now() < 60 * 60e3) sheet.timers.push(setTimeout(() => whenShown(load), 60000));
   };
   load();
 }
@@ -1923,7 +2015,7 @@ async function openTeam(id) {
       ${strip.map((e, i) => `<button class="sg${startIdx + i === nextIdx ? ' next' : ''}" data-game="${e.id}">
         <span class="d">${esc(fmtShortDate(e.date))}${startIdx + i === nextIdx ? ' · Next' : ''}</span>
         <span class="o">${e.home ? 'vs' : '@'} ${logo(e.op.abbreviation, 44)} ${esc(e.op.abbreviation)}</span>
-        <span class="r">${e.state === 'post' ? `<span class="${e.win ? 'W' : 'L'}">${e.win ? 'W' : 'L'}</span> ${esc(e.my)}-${esc(e.their)}` : e.state === 'in' ? '<span style="color:var(--live);font-weight:700">Live now</span>' : esc(fmtTime(e.date))}</span>
+        <span class="r">${e.state === 'post' && hid(e) ? 'Final' : e.state === 'post' ? `<span class="${e.win ? 'W' : 'L'}">${e.win ? 'W' : 'L'}</span> ${esc(e.my)}-${esc(e.their)}` : e.state === 'in' ? '<span style="color:var(--live);font-weight:700">Live now</span>' : esc(fmtTime(e.date))}</span>
       </button>`).join('')}
       </div></div></div>` : ''}
     <div class="tx-wrap" id="tx-${id}"><div class="sk" style="height:260px"></div></div>
@@ -1973,9 +2065,11 @@ async function openTeam(id) {
     const months = [...new Set(info.map(e => e.ymd.slice(0, 6)))];
     const nx = info.find(e => e.state !== 'post') || info.at(-1);
     let ym = months.includes(S.today.slice(0, 6)) ? S.today.slice(0, 6) : nx.ymd.slice(0, 6);
-    const draw = () => { calBox.innerHTML = calHTML(info, ym); };
+    const draw = () => { calBox.innerHTML = calHTML(info, ym, String(id)); };
     draw();
     calBox.addEventListener('click', e => {
+      const cp = e.target.closest('[data-calcopy]');
+      if (cp) { navigator.clipboard.writeText(cp.dataset.calcopy).then(() => toast('Link copied. Paste it where your calendar app adds a calendar by link'), () => toast('Copying was blocked by the browser')); return; }
       const b = e.target.closest('[data-calm]'); if (!b) return;
       const i = months.indexOf(ym) + +b.dataset.calm;
       if (months[i]) { ym = months[i]; draw(); }
@@ -2234,6 +2328,7 @@ function refreshTicker() {
     .catch(() => {});
 }
 function tickerItem(g) {
+  if (hid(g)) return `<button class="tk${isFavGame(g) ? ' fav' : ''}" data-game="${g.id}"><span class="tk-st">${g.state === 'in' ? '<i class="dot on"></i>Live' : 'Final'}</span>${[g.away, g.home].map(s => `<span class="tk-t">${logo(s.abbr, 32)}${esc(s.abbr)}<b>–</b></span>`).join('')}</button>`;
   const live = g.state === 'in', pre = g.state === 'pre';
   const side = s => `<span class="tk-t${g.state === 'post' && !s.winner ? ' lose' : ''}">${logo(s.abbr, 32)}${esc(s.abbr)}${pre ? '' : `<b>${esc(s.score)}</b>`}</span>`;
   return `<button class="tk${live ? ' live' : ''}${isFavGame(g) ? ' fav' : ''}" data-game="${g.id}">
@@ -2629,12 +2724,12 @@ async function findGames(q) {
   const T = teamTokens(q); if (!T.length || (T.length === 1 && q.trim().split(/\s+/).length > 2)) return [];
   const has = (ids, t) => ids.includes(String(t.id)), out = [];
   for (const g of S.date === S.today ? S.games || [] : []) if (T.every(t => has([String(g.home.id), String(g.away.id)], t)))
-    out.push({ id: g.id, a: g.away.abbr, h: g.home.abbr, label: `${g.away.abbr} @ ${g.home.abbr}`, tag: g.state === 'in' ? 'Live' : 'Today', sub: g.state === 'pre' ? fmtTime(g.date) : `${statusText(g)} · ${g.away.score}-${g.home.score}` });
+    out.push({ id: g.id, a: g.away.abbr, h: g.home.abbr, label: `${g.away.abbr} @ ${g.home.abbr}`, tag: g.state === 'in' ? 'Live' : 'Today', sub: g.state === 'pre' ? fmtTime(g.date) : hid(g) ? 'Score hidden' : `${statusText(g)} · ${g.away.score}-${g.home.score}` });
   const sch = await scheduleCached(T[0].id).catch(() => null);
   const evs = (sch?.events || []).filter(e => T.length < 2 || e.competitions?.[0]?.competitors?.some(c => String(c.team.id) === String(T[1].id)));
   const sc = c => c?.score?.displayValue ?? c?.score?.value ?? c?.score ?? '';
   const lab = e => { const c = e.competitions[0].competitors, h = c.find(x => x.homeAway === 'home'), a = c.find(x => x.homeAway === 'away'), fin = e.competitions[0].status?.type?.completed;
-    return { id: e.id, a: a.team.abbreviation, h: h.team.abbreviation, label: `${a.team.abbreviation} @ ${h.team.abbreviation}`, sub: `${dfmt('en-US', { timeZone: UTZ, weekday: 'short', month: 'short', day: 'numeric' }, new Date(e.date))}${fin ? ` · Final ${sc(a)}-${sc(h)}` : ` · ${fmtTime(e.date)}`}` }; };
+    return { id: e.id, a: a.team.abbreviation, h: h.team.abbreviation, label: `${a.team.abbreviation} @ ${h.team.abbreviation}`, sub: `${dfmt('en-US', { timeZone: UTZ, weekday: 'short', month: 'short', day: 'numeric' }, new Date(e.date))}${fin ? hid({ id: e.id, date: e.date, state: 'post' }) ? ' · Final' : ` · Final ${sc(a)}-${sc(h)}` : ` · ${fmtTime(e.date)}`}` }; };
   const next = evs.find(e => !e.competitions[0].status?.type?.completed && Date.parse(e.date) > Date.now() - 4 * 3600e3);
   if (next && !out.some(o => o.id === next.id)) out.push({ ...lab(next), tag: 'Next' });
   evs.filter(e => e.competitions[0].status?.type?.completed).slice(-(T.length > 1 ? 3 : 2)).reverse().forEach(e => { if (!out.some(o => o.id === e.id)) out.push({ ...lab(e), tag: T.length > 1 ? 'Met' : 'Last' }); });
@@ -2872,7 +2967,7 @@ function saveImage({ blob, name }) {
   toast('Image saved to your downloads');
 }
 
-const NEWS_LATEST = '2026-11-26a'; // must match the first entry in m/news.js
+const NEWS_LATEST = '2026-12-22a'; // must match the first entry in m/news.js
 const NEWS_KEY = 'fc-news-seen';
 function markNews() { $$('.news-dot').forEach(d => { d.hidden = lsGet(NEWS_KEY) === NEWS_LATEST; }); }
 
@@ -2964,7 +3059,7 @@ const openDraftClass = stub('dclass', 'openDraftClass');
 const BASE_TITLE = document.title || 'Fullcourt';
 function liveTitle() {
   try {
-    const f = favId ? String(favId) : null, g = f && S.games.find(x => x.state === 'in' && (String(x.home.id) === f || String(x.away.id) === f));
+    const f = favId ? String(favId) : null, g = f && S.games.find(x => x.state === 'in' && !hid(x) && (String(x.home.id) === f || String(x.away.id) === f));
     const t = g ? `${g.away.abbr} ${g.away.score ?? 0}–${g.home.score ?? 0} ${g.home.abbr} · ${statusText(g)} · ${BASE_TITLE}` : BASE_TITLE;
     if (document.title !== t) document.title = t;
   } catch (e) {}
@@ -3469,7 +3564,7 @@ function clipsCard(clips) {
 // keep a playing clip alive while live games refresh around it
 function wireClips(root, clips, keep) {
   const card = $('.clips', root); if (!card) return null;
-  if (keep && keep.dataset.clips === card.dataset.clips) { card.replaceWith(keep); return keep; }
+  if (keep && keep.dataset.clips === card.dataset.clips) { if (keep !== card) card.replaceWith(keep); return keep; }
   card._clips = clips;
   return card;
 }
@@ -3700,6 +3795,7 @@ function appAlertSync() {
   appCall('set_alert_prefs', { prefs: JSON.parse(sig) }).catch(() => { appAlertSig = ''; }); // an older app: nothing to tell
 }
 async function notify(title, body, gameId) {
+  if (hideOn()) return; // scores are hidden: an alert would give them away
   const opts = { body, tag: `fc-${gameId}`, renotify: true, icon: 'icon-192.png', badge: 'icon-192.png', data: { game: gameId, lg: LG } };
   try {
     const reg = await navigator.serviceWorker?.getRegistration();
@@ -3879,7 +3975,18 @@ function calInfo(evs) {
   }
   return list;
 }
-function calHTML(info, ym) {
+// subscribe to a team's schedule: the files are built with the site (tools/cal.mjs), so moved games follow by themselves
+const CAL_URL = tid => `larosa023.github.io/fullcourt/cal/${LGK}-${tid}.ics`;
+function calAdd(tid) {
+  if (IS_C || !tid) return '';
+  const u = CAL_URL(tid), web = encodeURIComponent('webcal://' + u), nm = S.teams[tid]?.full || S.teams[tid]?.name || 'Schedule';
+  return `<details class="cal-add"><summary>Add to my calendar</summary><p>Puts every game on your calendar, with its time and TV channel, and keeps up when games move. No scores.</p><div class="btn-row">
+    ${IS_APP ? '' : `<a class="btn ghost" href="webcal://${u}">iPhone or Mac</a>`}
+    <a class="btn ghost" href="https://calendar.google.com/calendar/r?cid=${web}" target="_blank" rel="noopener">Google Calendar</a>
+    <a class="btn ghost" href="https://outlook.live.com/calendar/0/addfromweb?url=${encodeURIComponent('https://' + u)}&name=${encodeURIComponent(nm)}" target="_blank" rel="noopener">Outlook</a>
+    <button class="btn ghost" data-calcopy="https://${u}">Copy link</button></div></details>`;
+}
+function calHTML(info, ym, tid) {
   const y = +ym.slice(0, 4), m = +ym.slice(4, 6);
   const first = new Date(Date.UTC(y, m - 1, 1, 12)), days = new Date(Date.UTC(y, m, 0, 12)).getUTCDate();
   const byDay = new Map(info.map(e => [e.ymd, e]));
@@ -3892,7 +3999,7 @@ function calHTML(info, ym) {
   for (let dd = 1; dd <= days; dd++) {
     const key = `${ym}${String(dd).padStart(2, '0')}`, e = byDay.get(key);
     if (!e) { cells.push(`<span class="cd${key === today ? ' today' : ''}"><span class="dn">${dd}</span></span>`); continue; }
-    const res = e.state === 'post' ? `<span class="cr ${e.win ? 'w' : 'l'}">${e.win ? 'W' : 'L'}<span> ${esc(e.my)}-${esc(e.their)}</span></span>` : e.state === 'in' ? '<span class="cr live">Live</span>' : `<span class="cr t">${esc(fmtTime(e.date, true).replace(':00', ''))}</span>`;
+    const res = e.state === 'post' && hid(e) ? '<span class="cr t">Final</span>' : e.state === 'post' ? `<span class="cr ${e.win ? 'w' : 'l'}">${e.win ? 'W' : 'L'}<span> ${esc(e.my)}-${esc(e.their)}</span></span>` : e.state === 'in' ? '<span class="cr live">Live</span>' : `<span class="cr t">${esc(fmtTime(e.date, true).replace(':00', ''))}</span>`;
     cells.push(`<button class="cd g${e.home ? '' : ' away'}${e.trip ? ' trip ' + e.tripPos : ''}${key === today ? ' today' : ''}" data-game="${esc(e.id)}" title="${esc(`${fmtShortDate(e.date)} · ${e.home ? 'vs' : '@'} ${e.op.displayName || e.op.abbreviation}${e.b2b ? ' · 2nd night of a back-to-back' : e.rest != null ? ` · ${e.rest} day${e.rest === 1 ? '' : 's'} rest` : ''}${e.trip ? ` · ${e.trip}-game road trip` : ''}`)}">
       <span class="dn">${dd}${e.b2b ? '<em class="b2b">B2B</em>' : ''}</span>
       <span class="co">${logo(e.op.abbreviation, 40)}<span>${e.home ? 'vs' : '@'}${esc(e.op.abbreviation)}</span></span>${res}</button>`);
@@ -3904,6 +4011,7 @@ function calHTML(info, ym) {
       <div class="cal-nav"><button class="icon-btn" data-calm="-1" aria-label="Previous month" ${mi <= 0 ? 'disabled' : ''}>${ICON.back}</button><b>${esc(label)}</b><button class="icon-btn" data-calm="1" aria-label="Next month" ${mi >= months.length - 1 ? 'disabled' : ''}><span style="display:grid;transform:scaleX(-1)">${ICON.back}</span></button></div></div>
     <div class="cal-sum"><span><b>${inMonth.length}</b> games</span><span><b>${home}</b> home · <b>${inMonth.length - home}</b> away</span><span><b>${b2b}</b> back-to-back${b2b === 1 ? '' : 's'}</span>${trips.length ? `<span>Road trip <b>${Math.max(...trips)}</b> games</span>` : ''}</div>
     <div class="cal-grid">${['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(w => `<span class="cw">${w}</span>`).join('')}${cells.join('')}</div>
+    ${calAdd(tid)}
     <div class="cal-key"><span><i class="k-away"></i>Away</span><span><i class="k-trip"></i>Road trip (3+)</span><span><em class="b2b">B2B</em>Back-to-back</span></div>`;
 }
 
@@ -4300,6 +4408,8 @@ document.addEventListener('click', e => {
   const ex = el.closest('[data-expand]'); if (ex) { toggleFull(ex.closest('.sheet')); return; }
   const sl = el.closest('[data-slate]'); if (sl) { e.stopPropagation(); runShare(() => shareSlate(S.games, $('#dayTitle')?.textContent || 'Tonight', fmtDay(S.date, { weekday: 'short', month: 'short', day: 'numeric' })), sl); return; }
   const psh = el.closest('[data-pgshare]'); if (psh) { e.stopPropagation(); const [gid, pid] = psh.dataset.pgshare.split(':'); runShare(() => sharePlayerGame(gid, pid), psh); return; }
+  const hsb = el.closest('[data-hidescores]'); if (hsb) { toggleHide(); return; }
+  const shs = el.closest('[data-showscore]'); if (shs) { showScore(shs.dataset.showscore); return; }
   const g = el.closest('[data-game]'); if (g) { openGame(g.dataset.game, g.dataset.legpid ? { focus: g.dataset.legpid } : {}); return; }
   const tm = el.closest('[data-team]'); if (tm) { openTeam(tm.dataset.team); return; }
   const p = el.closest('[data-player]'); if (p) { openPlayer(p.dataset.player); return; }

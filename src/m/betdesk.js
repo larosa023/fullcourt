@@ -476,12 +476,16 @@ async function bdDraw() {
   // fill hit rates as each player's games arrive (players in the shown market first)
   const order = [...new Set([...list.filter(x => mkHas(x.k)), ...list].map(x => String(x.pid)))];
   let done = 0, pending = null;
-  const refresh = () => { if (pending) return; pending = setTimeout(() => { pending = null; if (n === drawN && BD.tab === 'props') bdTable(main, true, false, true); }, 900); };
+  // the first redraw comes quickly, the later ones further apart (the last one, below, is always drawn)
+  let drew = 0;
+  const refresh = () => { if (pending) return; pending = setTimeout(() => { pending = null; drew++; if (n === drawN && BD.tab === 'props') bdTable(main, true, false, true); }, drew ? 1800 : 700); };
+  const byPid = new Map(); for (const x of list) { const k = String(x.pid); (byPid.get(k) || byPid.set(k, []).get(k)).push(x); }
   const seasonYr = (() => { const n = new Date(); return n.getFullYear() + (n.getMonth() >= 7 ? 1 : 0); })();
   await poolRun(order, 10, async pid => { await bdWait(n); if (n !== drawN) return; const log = await logOf(pid);
     const needPrev = log.length < 10;
     const prev = needPrev ? await prevOf(pid, seasonYr - 1) : null;
-    list.forEach(x => { if (String(x.pid) === pid) { x.log = log; if (prev) x.prevLog = prev; } }); done++; BD.logN = done; refresh(); });
+    for (const x of byPid.get(pid) || []) { x.log = log; if (prev) x.prevLog = prev; } done++; BD.logN = done; refresh(); });
+  clearTimeout(pending); pending = null;
   if (n === drawN && BD.tab === 'props') bdTable(main, true, true, true);
   if (BD.all === list) BD.allDone = true;
   { const mi = new Set(BD.missingIdsFor?.[slate.date] || []), gs = slate.games.filter(g => mi.has(g.id));
@@ -590,7 +594,8 @@ function bdTable(main, keepScroll, final, soft) {
   };
   const th = (k, l, cls = '') => `<th class="${cls}${BD.sort === k ? ' on' : ''}"${TIP[k] ? ` data-tip="${esc(TIP[k])}"` : ''}><button data-bdsort="${k}" aria-label="${esc(l)}: ${esc(TIP[k] || '')}">${l}${BD.sort === k ? (BD.dir < 0 ? ' ↓' : ' ↑') : ''}</button></th>`;
   const sc = $('.bd-wrap', main)?.scrollLeft || 0;
-  const html = `<div class="bd-ctrl">
+  let rows = [];
+  let html = `<div class="bd-ctrl">
       <div class="hs-wrap"><div class="hs chips drag-x bd-mk" data-drag><button class="chip" data-bdmk="all" aria-pressed="${!SEL}">All stats</button>${MARKETS.map(m => `<button class="chip${EST.has(m[0]) ? ' est' : ''}" data-bdmk="${m[0]}" aria-pressed="${!!SEL?.includes(m[0])}">${m[1]}</button>`).join('')}</div></div>
       <div class="bd-row2">
         <div class="seg bd-side" data-bdsideseg><span class="knob"></span><button data-bdside="o" aria-pressed="${BD.side === 'o'}">Over</button><button data-bdside="u" aria-pressed="${BD.side === 'u'}">Under</button></div>
@@ -604,7 +609,7 @@ function bdTable(main, keepScroll, final, soft) {
     ${BD.oddsOpen ? oddsPanel() : ''}
     <div class="bd-body">${list.length ? `<div class="bd-wrap drag-x" data-drag><table class="bd-t">
       <thead><tr>${th('name', 'Player', 'pl')}${ALL ? th('mk', 'Market', 'dk') : ''}${th('line', 'Line')}${th('odds', BD.side === 'u' ? 'Under' : 'Over', 'dk')}${BD.books.size ? th('best', 'Best', 'dk') : ''}${th('proj', 'Proj', 'dk')}${th('pct', 'Chance')}${th('val', 'Value', 'dk')}${th('h5', 'L5', 'dk')}${th('h10', 'L10')}${th('hs', 'Season', 'dk')}${th('hv', 'H2H', 'dk')}${th('avg', 'Avg L10', 'dk')}${th('diff', '+/−', 'dk')}${th('def', 'Opp D', 'dk')}${th('dvp', 'DvP', 'dk')}${th('edge', 'Score', 'dk')}<th class="tr"></th></tr></thead>
-      <tbody>${list.map(x => {
+      <tbody>${(rows = list.map(x => {
         const s = x.st, mv = Number.isFinite(x.open) && x.open !== x.line ? `<em class="${x.line > x.open ? 'up' : 'dn'}" title="Opened ${x.open}">${x.line > x.open ? '▲' : '▼'}</em>` : '';
         const dr = defRankOf(x.opp.id), dv = s ? dvpOf(x) : null, fl = x.log ? flagsOf(x) : [], st = starred(x), lv = liveOf(x);
         if (lv && !lv.none) fl.unshift([`live ${lv.hit ? 'hit' : lv.dead ? 'dead' : lv.good ? 'good' : 'bad'}`, lv.hit ? `✓ ${lv.v}${lv.fin ? ' final' : ' · hit'}` : lv.dead ? `✗ ${lv.v}${lv.fin ? ' final' : ''}` : `${lv.v}${lv.pace != null ? ` · pace ${lv.pace}` : ' now'}`]);
@@ -634,7 +639,7 @@ function bdTable(main, keepScroll, final, soft) {
           <td class="tr">${Q1.has(x.k) ? '' : (() => { const on = inSlip(x); return `<button class="bd-add${on ? ' on' : ''}" data-bdslip="${x.pid}|${x.k}|${x.line}" title="${on ? 'Remove from parlay' : 'Add to parlay'}" aria-pressed="${on}" aria-label="${on ? 'Remove' : 'Add'} ${esc(x.p.name)} ${BD.side === 'u' ? 'under' : 'over'} ${x.line} ${on ? 'from' : 'to'} the parlay">${on ? '✓' : '+'}</button>`; })()}</td>
 
         </tr>`;
-      }).join('')}</tbody></table></div>${full.length > list.length ? `<button class="btn bd-more" data-bdmore>Show ${Math.min(100, full.length - list.length)} more <small>${list.length} of ${full.length}</small></button>` : ''}` : `<div class="empty"><b>No ${esc(mk[1].toLowerCase())} props${BD.game !== 'all' ? ' for this game' : ''}${BD.q ? ' for that search' : ''}</b>${BD.radar ? 'Nobody fits Under the radar here yet: it shows role players whose minutes are up 2+ lately. Turn it off to see everyone.' : BD.odds ? `Your odds filter (${esc(oddsTxt(BD.odds.min) || 'any')} to ${esc(oddsTxt(BD.odds.max) || 'any')}) may be hiding them. <button class="link-btn" data-bdoclear>Clear it</button>` : 'Try another market or game.'}</div>`}
+      }), rows = narrow() ? rows.map(noWide) : rows, soft ? '' : rows.join(''))}</tbody></table></div>${full.length > list.length ? `<button class="btn bd-more" data-bdmore>Show ${Math.min(100, full.length - list.length)} more <small>${list.length} of ${full.length}</small></button>` : ''}` : `<div class="empty"><b>No ${esc(mk[1].toLowerCase())} props${BD.game !== 'all' ? ' for this game' : ''}${BD.q ? ' for that search' : ''}</b>${BD.radar ? 'Nobody fits Under the radar here yet: it shows role players whose minutes are up 2+ lately. Turn it off to see everyone.' : BD.odds ? `Your odds filter (${esc(oddsTxt(BD.odds.min) || 'any')} to ${esc(oddsTxt(BD.odds.max) || 'any')}) may be hiding them. <button class="link-btn" data-bdoclear>Clear it</button>` : 'Try another market or game.'}</div>`}
     ${(SEL || []).some(k => EST.has(k)) ? `<p class="bd-note bd-miss">No sportsbook on our feed prices ${esc(SEL.filter(k => EST.has(k)).map(k => MARKETS.find(q => q[0] === k)[1]).join(', '))}. Lines marked <em class="est mk">mkt</em> are the market's consensus line from the pick'em apps that set these; <em class="est">est</em> lines are Fullcourt's, near his last-10 average. The <span class="bd-fair">fair<i></i></span> price is how often he's cleared that line in his last 20 games, turned into odds: an estimate, not a price you can bet. ${mkQ1() ? 'First-quarter numbers come from play-by-play of each team\'s last 5 games.' : ''}</p>` : ''}
     ${BD.missing?.length ? `<p class="bd-note bd-miss">DraftKings hasn't posted props yet for ${esc(BD.missing.join(', '))}. Lines tagged with another book (FD, ESPN…) are that book's real line; <em class="est">est</em> lines are Fullcourt's, set at each player's recent average, until a book posts.</p>` : ''}
     ${loading ? '<p class="bd-note"><span class="bd-ld"></span> Loading each player\'s games…</p>' : ''}</div>
@@ -642,32 +647,43 @@ function bdTable(main, keepScroll, final, soft) {
   // background refreshes (hit rates filling in, live stats) swap just the table, so the filters, search box
   // and anything you're about to click stay put
   const oldBody = soft && $('.bd-body', main);
-  if (oldBody) { const t = document.createElement('div'); t.innerHTML = html; morph(oldBody, $('.bd-body', t)); }
-  else main.innerHTML = html;
+  if (narrow()) html = html.replace(/<th class="[^"]*\bdk\b[^"]*"[\s\S]*?<\/th>/g, '');
+  if (oldBody) {
+    const t = document.createElement('template'); t.innerHTML = html; const nb = t.content.querySelector('.bd-body');
+    const tb = $('.bd-t tbody', oldBody), ntb = nb.querySelector('.bd-t tbody');
+    if (tb && ntb) { morphDom(oldBody, nb, a => a === tb); patchRows(tb, rows); }
+    else { if (ntb) { ntb.innerHTML = rows.join(''); keepRows(ntb, rows); } oldBody.replaceWith(nb); }
+  } else {
+    if (soft && rows.length) html = html.replace('<tbody></tbody>', () => `<tbody>${rows.join('')}</tbody>`);
+    main.innerHTML = html; const tb = $('.bd-t tbody', main); if (tb) keepRows(tb, rows);
+  }
   const w = sc && keepScroll ? $('.bd-wrap', main) : null; if (w) w.scrollLeft = sc; // (sc 0: nothing to restore, and asking would make the browser lay the table out on the spot)
   wireDrag(main);
+  if (oldBody) return; // the filters above the table weren't touched
   placeKnob($('[data-bdsideseg]', main)); if ($('[data-bdopside]', main)) placeKnob($('[data-bdopside]', main));
 }
-// update `a` to match `b` while reusing every element that didn't change (table rows are matched by their key),
-// so a background refresh never yanks a row or button out from under the cursor
-function morph(a, b) {
-  if (a.isEqualNode(b)) return;
-  if (a.nodeType !== 1 || a.tagName !== b.tagName) { a.replaceWith(b); return; }
-  for (const { name } of [...a.attributes]) if (!b.hasAttribute(name)) a.removeAttribute(name);
-  for (const { name, value } of [...b.attributes]) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
-  const keyed = a.tagName === 'TBODY', kOf = el => el.nodeType === 1 && el.dataset.bdrow, olds = [...a.childNodes];
-  const pool = new Map(); if (keyed) olds.forEach(o => { const k = kOf(o); if (k) (pool.get(k) || pool.set(k, []).get(k)).push(o); });
-  const news = [...b.childNodes]; let i = 0;
-  const out = news.map(n => {
-    let o = keyed ? pool.get(kOf(n))?.shift() : olds[i++];
-    if (!o) return n;
-    if (o.nodeType !== n.nodeType || (o.nodeType === 1 && o.tagName !== n.tagName)) return n;
-    if (o.nodeType === 1) { morph(o, n); return o; }
-    if (o.nodeValue !== n.nodeValue) o.nodeValue = n.nodeValue; return o;
+// The table's rows, remembered as the text they were drawn from: a background refresh builds only the rows whose text
+// changed, moves the ones whose place changed, and never touches the rest (they used to be built, compared and thrown
+// away, all 80, on every refresh).
+const rowKey = h => /data-bdrow="([^"]*)"/.exec(h)?.[1] || '';
+function keyed(rows) { const n = new Map(); return rows.map(h => { const k = rowKey(h), c = n.get(k) || 0; n.set(k, c + 1); return k + '#' + c; }); }
+function keepRows(tb, rows) { const ks = keyed(rows); tb._rows = new Map([...tb.children].map((el, i) => [ks[i], [rows[i], el]])); }
+function patchRows(tb, rows) {
+  const old = tb._rows || new Map(), ks = keyed(rows), now = new Map(), make = h => { const t = document.createElement('template'); t.innerHTML = h; return t.content.querySelector('tr'); };
+  let at = tb.firstElementChild;
+  rows.forEach((h, i) => {
+    const o = old.get(ks[i]); let el = o?.[1];
+    if (!el || el.parentNode !== tb) el = make(h); else if (o[0] !== h) morphDom(el, make(h));
+    if (el === at) at = at.nextElementSibling; else tb.insertBefore(el, at);
+    now.set(ks[i], [h, el]);
   });
-  out.forEach((n, j) => { if (a.childNodes[j] !== n) a.insertBefore(n, a.childNodes[j] || null); });
-  while (a.childNodes.length > out.length) a.lastChild.remove();
+  while (at) { const nx = at.nextElementSibling; at.remove(); at = nx; }
+  tb._rows = now;
 }
+// phones show 6 of the table's 18 columns: the others aren't built at all there
+const narrowMQ = matchMedia('(max-width: 760px)'), narrow = () => narrowMQ.matches;
+const noWide = h => h.replace(/<td class="[^"]*\bdk\b[^"]*"[\s\S]*?<\/td>/g, '');
+narrowMQ.addEventListener('change', () => { if (BD.tab === 'props' && BD.all && $('#bdMain .bd-t')) bdTable($('#bdMain'), true); });
 /* ---------- saved filters: name a set of markets, side, odds range, radar and sort; one tap brings it back ---------- */
 const SV_KEY = () => lsKey('fc-bd-saved');
 const readSaved = () => { const v = LS_JSON(SV_KEY()); return Array.isArray(v) ? v : []; };

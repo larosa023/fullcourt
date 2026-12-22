@@ -1,6 +1,12 @@
 /* ---------------- what's new ---------------- */
 // newest first; bump the first entry's id when adding updates so the dot shows again
 const UPDATES = [
+  { id: '2026-12-22a', date: 'Dec 22', items: [
+    ['Hide scores', 'Recording tonight\'s game? The eye button on Scores (or Settings) hides every live and final score from the last week until you tap a game. It also covers the ticker, the browser tab, Today, This week, Replay, search and team schedules, and opening a game asks first.'],
+    ['Team schedules on your calendar', 'Every NBA and WNBA team page has "Add to my calendar" under its calendar: iPhone or Mac, Google or Outlook. Every game goes in with its time and TV channel, and it keeps up when games move.'],
+    ['The screen stays on', 'On a phone or tablet, the screen no longer goes dark while a live game or Multi-view is open. You can turn this off in Settings.'],
+    ['Faster and steadier', 'Live games now update only what changed instead of redrawing the whole page every 15 seconds, and stop downloading while the app is in the background. The Bet Desk builds only the rows that changed, and on phones only the columns you can see.'],
+  ] },
   { id: '2026-11-26a', date: 'Nov 26', items: [
     ['Career highs in Ask', 'Ask "Draymond Green career highs" (or any player\'s) for a card with his best in every category: points, rebounds, assists, steals, blocks, threes, field goals and free throws, regular season like Basketball-Reference counts them, with a Playoffs switch and his playoff high noted when it\'s bigger. Tap any one to open that game\'s box score. Triple-doubles, double-doubles and games are counted too, and the card copies or shares as a picture.'],
     ['Missing games filled in', 'ESPN has no box score numbers for about one game in eight from 2012-13 to 2017-18. Those games are now filled in from Basketball-Reference, so the Game finder, career timelines and career highs count them.'],

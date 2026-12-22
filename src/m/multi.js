@@ -55,6 +55,7 @@ function openMulti() {
   const chips = () => games.map(g => `<button class="chip mv-chip${g.state === 'in' ? ' live' : ''}" data-mvsel="${g.id}" aria-pressed="${sel.includes(g.id)}">${g.state === 'in' ? '<i class="dot on"></i>' : ''}${esc(g.away.abbr)} @ ${esc(g.home.abbr)}<small>${esc(g.state === 'pre' ? fmtTime(g.date) : statusText(g))}</small></button>`).join('');
   const layout = () => {
     S.mvSel = sel; setTitleCount();
+    sheet.live = games.some(g => sel.includes(g.id) && g.state === 'in'); awakeSync();
     sheet.body.innerHTML = `<div class="mv-bar"><div class="hs-wrap"><div class="hs mv-chips drag-x" data-drag>${chips()}</div></div><span class="eyebrow">Pick up to 4</span></div>
       <div class="mv-grid n${sel.length}">${sel.map(id => `<section class="mv-p" id="mvp-${id}">${data[id] ? mvPanel(data[id]) : '<div class="sk" style="height:340px"></div>'}</section>`).join('')}</div>`;
     wireDrag(sheet.body);
@@ -67,13 +68,13 @@ function openMulti() {
       if (!sheet.alive || !sel.includes(id)) return;
       data[id] = d;
       const box = $(`#mvp-${id}`, sheet.body);
-      if (box) box.innerHTML = mvPanel(d);
+      if (box) { const t = box.cloneNode(false); t.innerHTML = mvPanel(d); if (box.querySelector('.mv-head')) morphDom(box, t); else box.replaceChildren(...t.childNodes); }
       const state = d.header?.competitions?.[0]?.status?.type?.state;
       const tip = new Date(d.header?.competitions?.[0]?.date) - Date.now();
       const next = state === 'in' ? 15000 : state === 'pre' && tip < 30 * 60e3 ? 30000 : 0;
-      if (next) { timers[id] = setTimeout(() => load(id), next); sheet.timers.push(timers[id]); }
+      if (next) { timers[id] = setTimeout(() => whenShown(() => load(id)), next); sheet.timers.push(timers[id]); }
     } catch (e) {
-      timers[id] = setTimeout(() => load(id), 20000); sheet.timers.push(timers[id]);
+      timers[id] = setTimeout(() => whenShown(() => load(id)), 20000); sheet.timers.push(timers[id]);
     }
   };
   sheet.body.onclick = e => {

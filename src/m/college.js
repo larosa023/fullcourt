@@ -240,7 +240,7 @@ function renderTeams() {
 
 /* ---------- controls ---------- */
 document.addEventListener('click', e => {
-  const s = e.target.closest('[data-csstd]'); if (s) { CS.std = s.dataset.csstd; renderStandings(); return; }
+  const s = e.target.closest('[data-csstd]'); if (s) { CS.std = s.dataset.csstd; const g = s.closest('.seg'); if (g) { $$('button', g).forEach(b => b.setAttribute('aria-pressed', b === s)); placeKnob(g); } renderStandings(); return; }
   const k = e.target.closest('[data-bkk]'); if (k) { CS.bk = k.dataset.bkk; renderStandings(); return; }
   const y = e.target.closest('[data-bky]'); if (y) { CS.byr = +y.dataset.bky; renderStandings(); return; }
   const r = e.target.closest('[data-bkreg]'); if (r) { CS.breg = r.dataset.bkreg; renderStandings(); return; }

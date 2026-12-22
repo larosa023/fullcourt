@@ -1,6 +1,8 @@
 /* ---------------- settings ---------------- */
 const PREFS = [
   ['odds', 'Betting odds', 'Moneylines, spreads, totals and line movement on score cards and in games'],
+  ['scores', 'Scores', 'Turn off to watch recorded games without spoilers: live and final scores from the last week stay hidden until you tap a game. Also hides your bets, your players, top performers, Pick\'em and the race on Scores, and stops alerts from an open page. Alerts sent to your phone still come'],
+  ['awake', 'Keep the screen on', 'On a phone or tablet, the screen stays on while a live game or Multi-view is open'],
   ['ticker', 'Score ticker', 'The scrolling scores under the header on a computer'],
 ];
 // the Scores page's sections, in the order you choose (Settings > Scores page); games can't be hidden
@@ -18,6 +20,7 @@ function setPref(k, on) {
   if (on) delete p[k]; else p[k] = false;
   lsSet('fc-prefs', Object.keys(p).length ? JSON.stringify(p) : null);
   document.documentElement.classList.toggle('no-' + k, !on);
+  if (k === 'scores') hideChanged(); else if (k === 'awake') awakeSync();
 }
 /* export / import: everything you've saved, minus caches the site rebuilds by itself */
 const DATA_SKIP = /^fc-(gl\d*:|bk-|pbp-|cids|starts-|cup-|al-|app-skip|bd-signals|legms)/;

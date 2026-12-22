@@ -29,6 +29,11 @@ jobs:
           mkdir _site
           cp -r index.html assets fonts data ocr sw.js manifest.webmanifest ./*.png _site/
           touch _site/.nojekyll
+      # every team's schedule as a calendar people can subscribe to; a problem here never holds up the site
+      - name: Team calendars
+        continue-on-error: true
+        timeout-minutes: 6
+        run: node tools/cal.mjs _site/cal
       - uses: actions/upload-pages-artifact@v5
         with: { path: _site }
       # GitHub's deploy step sometimes can't find the upload it was just given (seen on and off since Nov 25): try

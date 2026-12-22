@@ -19,7 +19,7 @@ async function openWeek() {
     for (let i = 0; i < 7; i++) { const d = addDays(from, i); days.push([d, games.filter(g => g.day === d).sort((x, y) => new Date(x.date) - new Date(y.date))]); }
     const row = g => {
       const fav = g.a.id === favId || g.h.id === favId;
-      const team = s => `<span class="wk-t${g.state === 'post' && !s.winner ? ' lose' : ''}">${logo(s.abbreviation, 40)}<b>${esc(s.abbreviation)}</b>${g.state !== 'pre' ? `<em>${esc(s.score)}</em>` : ''}</span>`;
+      const hd = hid(g), team = s => `<span class="wk-t${!hd && g.state === 'post' && !s.winner ? ' lose' : ''}">${logo(s.abbreviation, 40)}<b>${esc(s.abbreviation)}</b>${g.state !== 'pre' ? `<em>${hd ? '–' : esc(s.score)}</em>` : ''}</span>`;
       const st = g.state === 'pre' ? esc(fmtTime(g.date, true)) : g.state === 'in' ? `<span class="wk-live">Live</span>` : 'Final';
       return `<button class="wk-g${fav ? ' fav' : ''}" data-game="${esc(g.id)}"><span class="wk-st">${st}</span>${team(g.a)}<i>@</i>${team(g.h)}<span class="wk-x">${esc(g.tv || (g.state === 'pre' ? g.line : ''))}</span></button>`;
     };

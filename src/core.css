@@ -763,7 +763,7 @@ kbd { font-family: var(--mono); font-size: 11px; padding: 1px 6px; border-radius
 .mv-btn { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-size: 12.5px; font-weight: 600; transition: border-color .2s, transform .2s var(--ease); }
 .mv-btn svg { width: 15px; height: 15px; }
 .mv-btn:hover { border-color: var(--hl); transform: translateY(-1px); }
-@media (max-width: 760px) { .mv-btn:not([data-slate]), .search-btn, .fav-link { display: none !important; } .mv-btn[data-slate] { padding: 6px 9px; } }
+@media (max-width: 760px) { .mv-btn:not([data-slate], [data-hidescores]), .search-btn, .fav-link { display: none !important; } .mv-btn[data-slate], .mv-btn[data-hidescores] { padding: 6px 9px; } }
 
 /* favorite highlights */
 .game.fav { border-color: color-mix(in oklab, var(--accent) 55%, var(--line)); box-shadow: inset 0 3px 0 var(--accent); }
@@ -1438,6 +1438,16 @@ a.wt:hover { border-color: var(--accent); transform: translateY(-1px); }
 .watch .card-h .eyebrow { text-transform: none; letter-spacing: .02em; }
 /* settings: hide what's switched off */
 html.no-odds .odds-line, html.no-odds .game .ml, html.no-odds .odds-card, html.no-odds .mvt { display: none !important; }
+/* scores hidden (Settings > Scores, or the eye on the Scores page) */
+html.no-scores :is(#racePanel, #betBlock, #pickPanel, #watchBlock, #perfBlock) { display: none !important; }
+.hs-btn.on { border-color: var(--accent); color: var(--accent); }
+.game.hid .score { color: var(--muted); }
+.g-hid svg { width: 16px; height: 16px; flex: none; color: var(--muted); }
+.gh-hid > svg { width: 30px; height: 30px; color: var(--muted); display: block; margin: 0 auto 10px; }
+.cal-add { margin-top: 12px; font-size: 13.5px; }
+.cal-add summary { cursor: pointer; font-weight: 600; width: fit-content; padding: 6px 0; }
+.cal-add p { color: var(--muted); margin: 4px 0 10px; }
+.cal-add .btn { text-decoration: none; }
 html.no-race #racePanel, html.no-bets #betBlock, html.no-picks #pickPanel, html.no-out #outPanel, html.no-watch #watchBlock, html.no-perf #perfBlock, html.no-ticker .ticker { display: none !important; }
 .set-btn svg { width: 18px; height: 18px; }
 @media (max-width: 760px) { .mast .set-btn { display: none; } }

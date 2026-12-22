@@ -43,8 +43,9 @@ function rpDay(day) {
 const rpMatch = g => !RP.team || String(g.home.id) === RP.team || String(g.away.id) === RP.team;
 
 function rpScore(g) {
-  const side = s => `<span class="rp-t${s.winner ? ' w' : ''}">${logo(s.abbr, 48)}<b>${esc(s.abbr)}</b><em>${esc(s.score)}</em></span>`;
-  return `<div class="rp-score">${side(g.away)}<i>@</i>${side(g.home)}<span class="rp-st">${esc(g.detail)}</span></div>`;
+  const hd = hid({ ...g, state: 'post' });
+  const side = s => `<span class="rp-t${s.winner && !hd ? ' w' : ''}">${logo(s.abbr, 48)}<b>${esc(s.abbr)}</b><em>${hd ? '–' : esc(s.score)}</em></span>`;
+  return `<div class="rp-score">${side(g.away)}<i>@</i>${side(g.home)}<span class="rp-st">${hd ? 'Final' : esc(g.detail)}</span></div>`;
 }
 function rpCard(g) {
   return `<article class="rp-card${RP.focus === g.id ? ' focus' : ''}" data-rpg="${esc(g.id)}">

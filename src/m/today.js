@@ -25,6 +25,8 @@ async function openToday() {
     const m = await lazy('betdesk'); m.BD.tab = 'mine';
     if (S.view === 'bets') m.bdDraw(); else go('bets');
   });
+  const again = () => { if (sheet.alive) draw(); else document.removeEventListener('fc-hide', again); };
+  document.addEventListener('fc-hide', again);
   await draw();
   const tick = () => sheet.timers.push(setTimeout(async () => { if (!sheet.alive) return; if (!document.hidden) await draw(); tick(); }, 20000));
   tick();
@@ -48,14 +50,15 @@ async function tdHTML() {
     : `<button class="td-none" data-team="${esc(fav)}">${favT ? logo(favT.abbr, 40) : ''}<span><b>No ${esc(favT?.name || 'team')} game today</b><small>${await tdNext(fav)}</small></span></button>`;
   // open bets that have a leg tonight (or still live from last night)
   // every bet with a leg tonight, settled ones included (a parlay that cashed an hour ago is still tonight's news)
-  const bets = (B.readBets() || []).filter(b => b.legs?.some(l => ids.has(String(l.gid))));
+  const hide = hideOn(); // scores hidden: no bet results or stat lines either
+  const bets = hide ? [] : (B.readBets() || []).filter(b => b.legs?.some(l => ids.has(String(l.gid))));
   const graded = await Promise.all(bets.map(async b => { const res = await B.gradeBet(b); return { b, res, st: b.result || B.betStatus(res) }; }));
   const order = { live: 0, pending: 1, won: 2, lost: 3, push: 4 };
   graded.sort((x, y) => (order[x.st] ?? 5) - (order[y.st] ?? 5));
   const counts = ['live', 'pending', 'won', 'lost'].map(k => [k, graded.filter(x => x.st === k).length]).filter(([, n]) => n);
   const betBlock = graded.length ? `<div class="td-bets">${graded.map(x => B.betCard(x.b, x.res)).join('')}</div>` : '';
   // starred players with a game today
-  const stars = (Array.isArray(watch) ? watch : []).map(w => ({ w, g: games.find(g => String(g.home.id) === String(w.teamId) || String(g.away.id) === String(w.teamId)) })).filter(x => x.g);
+  const stars = (Array.isArray(watch) && !hide ? watch : []).map(w => ({ w, g: games.find(g => String(g.home.id) === String(w.teamId) || String(g.away.id) === String(w.teamId)) })).filter(x => x.g);
   const lines = await Promise.all(stars.map(async ({ w, g }) => {
     let s = null;
     if (g.state !== 'pre') { try { s = B.boxStats(await summaryCached(g.id, 20000), w.id); } catch (e) {} }
@@ -70,12 +73,12 @@ async function tdHTML() {
   const playerBlock = lines.length ? `<div class="td-ps-list">${lines.join('')}</div>` : '';
   const sec = (title, sub, body, more) => `<section class="td-sec"><div class="td-h"><b>${title}</b>${sub ? `<span>${sub}</span>` : ''}${more || ''}</div>${body}</section>`;
   const live = games.filter(g => g.state === 'in').length;
-  const empty = !fav && !graded.length && !lines.length && !(Array.isArray(watch) && watch.length);
+  const empty = !hide && !fav && !graded.length && !lines.length && !(Array.isArray(watch) && watch.length);
   return `<div class="td">
     <p class="td-top">${esc(fmtDay(S.today, { weekday: 'long', month: 'long', day: 'numeric' }))} · ${plural(games.length, 'game')}${live ? ` · <em class="td-live"><i class="dot on"></i>${live} live</em>` : ''}</p>
     ${fav ? sec('Your team', '', teamBlock) : ''}
     ${graded.length ? sec('Your bets', counts.map(([k, n]) => `${n} ${{ live: 'live', pending: 'upcoming', won: 'won', lost: 'lost' }[k]}`).join(' · '), betBlock, '<button class="td-more" data-tdmine>All bets</button>') : ''}
-    ${lines.length ? sec('Your players', `${stars.length} playing today`, playerBlock) : Array.isArray(watch) && watch.length ? sec('Your players', '', `<p class="td-hint" style="margin:0">${watch.length === 1 ? `${esc(watch[0].name || 'Your starred player')} doesn't play today.` : `None of your ${watch.length} starred players play today.`}</p>`) : ''}
+    ${lines.length ? sec('Your players', `${stars.length} playing today`, playerBlock) : !hide && Array.isArray(watch) && watch.length ? sec('Your players', '', `<p class="td-hint" style="margin:0">${watch.length === 1 ? `${esc(watch[0].name || 'Your starred player')} doesn't play today.` : `None of your ${watch.length} starred players play today.`}</p>`) : ''}
     ${empty ? `<div class="empty td-empty"><b>Nothing to follow yet</b>Pick your team in Settings, star players with ☆ on their pages, and track bets from the Bet Desk. They'll all show up here, live.</div>` : ''}
     ${(() => { const anyStars = Array.isArray(watch) && watch.length, anyBets = (B.readBets() || []).length, todo = [!fav && 'Pick your team in Settings', !anyStars && 'star players with ☆', !anyBets && 'track bets from the Bet Desk'].filter(Boolean);
       return !empty && todo.length ? `<p class="td-hint">${todo.join(', ').replace(/^./, c => c.toUpperCase())} to see them here too.</p>` : ''; })()}
