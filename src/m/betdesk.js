@@ -1025,7 +1025,7 @@ function bdWire(body) {
     const sr = e.target.closest('[data-bdstar]');
     if (sr) { const [pid, k] = sr.dataset.bdstar.split('|'); const x = BD.all.find(y => String(y.pid) === pid && y.k === k); const st = readStars(), key = pid + '|' + k;
       if (st[key]) delete st[key]; else if (x) { st[key] = { name: x.p.name, k, gid: x.g.id, line: x.line, odds: +(x.over) || null, est: !!x.est, game: `${x.g.away.abbr} @ ${x.g.home.abbr}` }; }
-      writeStars(st); bdTable($('#bdMain'), true);
+      writeStars(st); bdTable($('#bdMain'), true); if (st[key]) starPop(`[data-bdstar="${key}"]`);
       if (st[key]) { toast(`★ Starred: you'll get a heads-up if this line moves`); try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission()?.catch?.(() => {}); } catch (e) {} }
       return; }
     const sl = e.target.closest('[data-bdslip]');

@@ -56,3 +56,15 @@
   .dl-vh { grid-template-columns: 1fr; } .dl-acts { grid-column: 1; grid-row: auto; margin-top: 8px; }
   .dl-sums { grid-template-columns: 1fr; }
 }
+
+/* the swap, at a glance */
+.dl-swap { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 14px 0 2px; padding: 14px 8px; border-radius: 14px; background: var(--surface-2); overflow: hidden; }
+.dl-sw { flex: 1; min-width: 0; display: grid; justify-items: center; gap: 10px; }
+.dl-sw > .lg { width: 38px; height: 38px; }
+.dl-sw > span { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.dl-sf { display: grid; justify-items: center; gap: 3px; width: 62px; font-style: normal; }
+.dl-sf .cp-f { width: 44px; height: 44px; border-radius: 50%; background: var(--surface); border: 1px solid var(--line); }
+.dl-sf .cp-f.pk { display: grid; place-items: center; font-family: var(--mono); font-size: 11px; font-weight: 700; }
+.dl-sf small { max-width: 100%; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dl-sx { flex: none; font-size: 20px; color: var(--win); }
+.dl-swap.n3, .dl-swap.n4 { flex-wrap: wrap; } .dl-swap.n3 .dl-sx, .dl-swap.n4 .dl-sx { display: none; } .dl-swap.n4 .dl-sw { flex: 1 1 40%; }

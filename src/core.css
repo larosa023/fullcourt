@@ -255,8 +255,8 @@ html.no-sel, html.no-sel * { -webkit-user-select: none !important; user-select: 
 .trow.lose .score, .trow.lose .tname b { color: var(--muted); font-weight: 600; }
 .trow.win .score::after { content: ""; display: inline-block; width: 0; height: 0; margin-left: 6px; vertical-align: middle;
   border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-right: 6px solid var(--ink); }
-.score.bump { animation: bump 1.2s var(--ease); }
-@keyframes bump { 0% { color: var(--accent); transform: scale(1.25); } 60% { color: var(--accent); } 100% { transform: none; } }
+.spark { position: fixed; z-index: 2000; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); pointer-events: none; }
+.spark:nth-of-type(odd) { background: var(--ink); }
 .g-foot { display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--muted); border-top: 1px dashed var(--line); padding-top: 10px; min-width: 0; }
 .g-foot .lead { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .g-foot .lead b { color: var(--ink); font-weight: 600; }
@@ -1486,8 +1486,8 @@ table.box.adv { min-width: 560px; }
 /* live win probability on score cards */
 .g-wp { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; margin: 6px 0 2px; }
 .g-wp-bar { position: relative; height: 4px; border-radius: 3px; background: var(--h); overflow: hidden; }
-.g-wp-bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--a); border-right: 2px solid var(--surface); transition: width .6s var(--ease); }
-.g-wp-t { font-family: var(--mono); font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+.g-wp-bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--a); border-right: 2px solid var(--surface); transition: width 1s cubic-bezier(.3,1.25,.4,1); }
+.g-wp-t { transform-origin: right center; font-family: var(--mono); font-size: 10.5px; color: var(--muted); white-space: nowrap; }
 /* phones: solid header, no frosted see-through band at the top */
 @media (max-width: 760px) {
   .mast { background: var(--bg); backdrop-filter: none; -webkit-backdrop-filter: none; }

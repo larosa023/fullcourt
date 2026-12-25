@@ -104,26 +104,100 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-// Redraw a list of cards by swapping in only the ones that changed. A scores refresh used to rebuild every card
-// (150 on a college Saturday) every 15 seconds; now a card is touched only when its own score, clock or line moves.
-// items: [key, html] in order, one element each. Falls back to a full redraw when the order changed or something
-// else has drawn into the box since (a skeleton, an empty state).
+// Redraw a list of cards by touching only the ones that changed. A scores refresh used to rebuild every card (150 on a
+// college Saturday) every 15 seconds; now a card keeps its element, even when it moves (a game going final), so its
+// photos stay put and an animation that's playing on it carries on.
+// items: [key, html] in order, one element each. Drawn from scratch the first time, or when something else has drawn into
+// the box since (a skeleton, an empty state).
 function patchList(box, items, enter) {
-  const prev = box._pl;
-  if (!enter && prev && prev.first === box.firstElementChild && prev.items.length === items.length && box.childElementCount === items.length && items.every((it, i) => it[0] === prev.items[i][0])) {
-    let kids = null;
-    for (let i = 0; i < items.length; i++) {
-      if (items[i][1] === prev.items[i][1]) continue;
-      kids = kids || [...box.children];
-      const t = document.createElement('template'); t.innerHTML = items[i][1];
-      const el = t.content.firstElementChild; if (!el) { box._pl = null; return patchList(box, items, enter); }
-      kids[i].replaceWith(el);
+  const prev = box._pl, make = h => { const t = document.createElement('template'); t.innerHTML = h; return t.content.firstElementChild; };
+  if (!enter && prev && prev.first === box.firstElementChild && box.childElementCount === prev.items.length && new Set(items.map(it => it[0])).size === items.length) {
+    const kids = [...box.children], old = new Map(prev.items.map((it, i) => [it[0], [it[1], kids[i]]]));
+    let at = box.firstElementChild;
+    for (const [k, h] of items) {
+      const o = old.get(k); let el = o?.[1];
+      if (!el) el = make(h);
+      else if (o[0] !== h) { const n = make(h); if (el.tagName === n.tagName) { morphDom(el, n); const st = n.getAttribute('style'); if (st !== null && el.getAttribute('style') !== st) el.setAttribute('style', st); } else { if (el === at) at = at.nextElementSibling; el.remove(); el = n; } }
+      if (el === at) at = at.nextElementSibling; else box.insertBefore(el, at);
     }
+    while (at) { const nx = at.nextElementSibling; at.remove(); at = nx; }
   } else {
     box.innerHTML = items.map(it => it[1]).join('');
     if (enter) for (const el of box.children) el.classList.add('enter');
   }
   box._pl = { items, first: box.firstElementChild };
+}
+
+/* ---------- small moments ----------
+   Each one plays once, when something actually happens, and moves only transforms (cheap for the browser). None of them
+   play with reduced motion on, or while the page is in the background. */
+const canMove = () => !reduced && !document.hidden && !document.documentElement.classList.contains('a11y-motion');
+// a score changes: the old number tips away and the new one swings up in its place
+function flipScore(el, from) {
+  if (!el || !canMove()) return;
+  const to = el.textContent; if (to === from) return;
+  el._to = to; el._flip?.cancel();
+  el.textContent = from;
+  const a = el._flip = el.animate([{ transform: 'perspective(240px) rotateX(0)' }, { transform: 'perspective(240px) rotateX(-90deg)' }], { duration: 170, easing: 'ease-in' });
+  a.oncancel = () => { el.textContent = el._to; };
+  a.onfinish = () => {
+    a.oncancel = null; if (el._to != null) el.textContent = el._to;
+    el._flip = el.animate([{ transform: 'perspective(240px) rotateX(90deg)', color: 'var(--accent)' }, { transform: 'perspective(240px) rotateX(-14deg)', color: 'var(--accent)', offset: .45 }, { transform: 'perspective(240px) rotateX(0)', color: 'var(--accent)', offset: .7 }, { transform: 'none' }], { duration: 760, easing: 'cubic-bezier(.2,.8,.3,1)' });
+  };
+}
+// a game goes final: one glow around the card, and the winner's score lifts
+function finalGlow(card) {
+  if (!card || !canMove()) return;
+  const c = 'color-mix(in oklab, var(--accent) ';
+  card.animate([{ boxShadow: `0 0 0 0 ${c}0%, transparent)` }, { boxShadow: `0 0 0 3px ${c}85%, transparent), 0 0 34px 6px ${c}45%, transparent)`, offset: .22 }, { boxShadow: `0 0 0 3px ${c}60%, transparent), 0 0 26px 4px ${c}30%, transparent)`, offset: .55 }, { boxShadow: `0 0 0 0 ${c}0%, transparent), 0 0 0 0 transparent` }], { duration: 2200, easing: 'ease-out' });
+  $('.trow.win .score', card)?.animate([{ transform: 'none' }, { transform: 'scale(1.18)', offset: .3 }, { transform: 'none' }], { duration: 900, delay: 250, easing: 'cubic-bezier(.3,1.4,.5,1)' });
+}
+// rows trade places: call it before drawing, then call what it returns after, and every row slides from where it was
+function slideRows(box, sel, key) {
+  const tops = () => { const m = new Map(); $$(sel, box).forEach(r => m.set(r.dataset[key], [r, r.getBoundingClientRect().top - box.getBoundingClientRect().top])); return m; };
+  const was = canMove() && box.offsetParent ? tops() : null;
+  return () => {
+    if (!was?.size) return;
+    for (const [k, [r, y]] of tops()) {
+      const dy = (was.get(k)?.[1] ?? y) - y; if (Math.abs(dy) < 2) continue;
+      r.style.transition = 'none'; r.style.position = 'relative'; r.style.background = 'var(--surface)'; r.style.zIndex = dy > 0 ? 2 : 1; // the ones climbing pass over the ones dropping
+      r.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 620, easing: 'cubic-bezier(.3,.9,.25,1)' }).onfinish = () => { r.style.position = r.style.zIndex = r.style.background = r.style.transition = ''; };
+    }
+  };
+}
+// a bracket opens: each round comes in from the one before it. `key` names what's shown, so a refresh doesn't replay it
+function roundsIn(box, cols, key) {
+  const again = box._rounds === key; box._rounds = key;
+  if (again || !canMove()) return;
+  cols.forEach((els, c) => { if (c) els.forEach((el, i) => el.animate([{ opacity: 0, transform: 'translateX(-46px) scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 480, delay: 140 + c * 230 + i * 45, easing: 'cubic-bezier(.2,.9,.25,1)', fill: 'backwards' })); });
+}
+// starring something: the star pops and throws a few sparks (el is found after the redraw the tap caused)
+function starPop(sel) {
+  const el = canMove() && $$(sel).find(x => x.offsetParent); if (!el) return;
+  const st = el.querySelector('svg') || el, r = st.getBoundingClientRect(), whole = st === el && r.width > 60;
+  st.animate([{ transform: 'scale(1)' }, { transform: whole ? 'scale(.95)' : 'scale(.5) rotate(-20deg)', offset: .2 }, { transform: whole ? 'scale(1.06)' : 'scale(1.45) rotate(10deg)', offset: .5 }, { transform: 'none' }], { duration: 520, easing: 'ease-out' });
+  const x = whole ? r.left + Math.min(26, r.width / 4) : r.left + r.width / 2, y = r.top + r.height / 2, z = pageZoom();
+  for (let i = 0; i < 8; i++) {
+    const p = document.createElement('i'), a = i / 8 * Math.PI * 2, d = 20 + i % 2 * 10; p.className = 'spark'; p.style.left = x / z + 'px'; p.style.top = y / z + 'px'; document.body.append(p);
+    p.animate([{ transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }, { transform: `translate(calc(-50% + ${Math.cos(a) * d}px), calc(-50% + ${Math.sin(a) * d}px)) scale(0)`, opacity: 1 }], { duration: 560, delay: 90, easing: 'cubic-bezier(.1,.7,.3,1)', fill: 'both' }).onfinish = () => p.remove();
+  }
+}
+// what each game looked like last time it was drawn, so a refresh knows what just happened
+const lastG = new Map(), justDone = new Map();
+function gameMoments(list) {
+  const box = $('#games');
+  for (const g of list) {
+    if (hid(g)) { lastG.delete(g.id); continue; } // a hidden score never gives itself away
+    const was = lastG.get(g.id), wpt = $(`.game[data-game="${g.id}"] .g-wp-t`, box), now = { a: String(g.away.score), h: String(g.home.score), st: g.state, fav: wpt?.textContent.split(' ')[0] };
+    lastG.set(g.id, now);
+    if (!was || was.st === 'pre' || !canMove()) continue;
+    const card = $(`.game[data-game="${g.id}"]`, box); if (!card) continue;
+    const sc = $$('.score', card);
+    if (was.a !== now.a) flipScore(sc[0], was.a);
+    if (was.h !== now.h) flipScore(sc[1], was.h);
+    if (was.st === 'in' && now.st === 'post') finalGlow(card);
+    else if (was.fav && now.fav && was.fav !== now.fav) wpt.animate([{ color: 'var(--accent)' }, { color: 'var(--accent)', offset: .5 }, {}], { duration: 1400, easing: 'ease-out' });
+  }
 }
 
 // Update `a` to match `b`, keeping every element that didn't change: photos don't reload, nothing being read, scrolled or
@@ -789,7 +863,7 @@ function checkRollover() {
   if (t === S.today) return false;
   const wasOnToday = !S.date || S.date === S.today;
   S.today = t;
-  if (wasOnToday) { S.date = t; S.prev = {}; gamesFilter = 'all'; }
+  if (wasOnToday) { S.date = t; gamesFilter = 'all'; }
   buildRail();
   return true;
 }
@@ -843,7 +917,7 @@ function centerRail(smooth = true) {
 function pickDate(d) {
   if (d === S.date) return;
   cScope = null;
-  S.date = d; S.prev = {};
+  S.date = d;
   $$('#rail .day').forEach(b => b.setAttribute('aria-pressed', b.dataset.date === d));
   centerRail();
   gamesFilter = 'all';
@@ -970,12 +1044,10 @@ function gameCard(g, i) {
   const live = g.state === 'in', post = g.state === 'post', pre = g.state === 'pre';
   const row = (s, side) => {
     const cls = post ? (s.winner ? 'win' : 'lose') : '';
-    const key = `${g.id}-${s.id}`;
-    const changed = S.prev[key] !== undefined && S.prev[key] !== s.score;
     return `<div class="trow ${cls}">
       ${logo(s.abbr, 68)}
       <div class="tname"><b>${s.rank ? `<i class="rk">${s.rank}</i>` : ''}${esc(s.name)}</b>${live && S.sit[g.id]?.teams?.[s.id] ? sitHTML(S.sit[g.id].teams[s.id]) : `<span>${esc(s.rec)}</span>`}</div>
-      ${pre ? mlChip(g.odds, side) : `<span class="score${changed ? ' bump' : ''}">${esc(s.score)}</span>`}
+      ${pre ? mlChip(g.odds, side) : `<span class="score">${esc(s.score)}</span>`}
     </div>`;
   };
   const L = leaderLine(g);
@@ -1025,7 +1097,10 @@ function renderGames(animate) {
   const todayHTML = S.date !== S.today ? `<button class="count today-jump" data-date="${S.today}" title="Back to today (T)"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${S.date > S.today ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}"/></svg>Today</button>` : '';
   $('#counts').innerHTML = todayHTML + scopeHTML + (base.length ? cnt : []).map(([k, t]) => `<button class="count${gamesFilter === k ? ' filter-on' : ''}" data-filter="${k}">${k === 'in' ? '<span class="dot on"></span>' : ''}${t}</button>`).join('');
 
-  let list = [...live, ...pre, ...post];
+  // a game that just went final keeps its place for 20 seconds, so you see it finish; then it joins the other finals
+  const now = Date.now(), held = g => { if (g.state !== 'post') return false; if (lastG.get(g.id)?.st === 'in') justDone.set(g.id, now); return now - (justDone.get(g.id) || 0) < 20000; };
+  const stay = new Set(post.filter(held));
+  let list = [...base.filter(g => g.state === 'in' || stay.has(g)), ...pre, ...post.filter(g => !stay.has(g))];
   if (favId) list.sort((a, b) => isFavGame(b) - isFavGame(a));
   if (gamesFilter !== 'all') list = list.filter(g => g.state === gamesFilter);
   if (IS_C && S.games.length && !base.length) {
@@ -1038,8 +1113,8 @@ function renderGames(animate) {
       ${prev || next ? `<div class="btn-row" style="justify-content:center;margin-top:12px">${prev ? btn(prev, '← ' + fmtDay(prev, { month: 'short', day: 'numeric' })) : ''}${next ? btn(next, fmtDay(next, { weekday: 'short', month: 'short', day: 'numeric' }) + ' →') : ''}</div>` : ''}</div>`;
   } else {
     patchList($('#games'), list.map((g, i) => [g.id, gameCard(g, i)]), animate);
+    gameMoments(list);
   }
-  S.games.forEach(g => { S.prev[`${g.id}-${g.home.id}`] = g.home.score; S.prev[`${g.id}-${g.away.id}`] = g.away.score; });
   renderPerformers(animate);
 }
 
@@ -1213,6 +1288,7 @@ function stdVal(r, k) {
 function renderStandings() {
   if (IS_C) { lazy('college').then(m => m.renderStandings()).catch(() => {}); return; }
   const wrap = $('#stdWrap');
+  if (S.stdConf !== 3) wrap._rounds = '';
   if (!S.standings) {
     wrap.innerHTML = `<div style="padding:14px;display:grid;gap:8px">${Array.from({ length: 10 }, () => '<div class="sk" style="height:34px;border-radius:8px"></div>').join('')}</div>`;
     loadStandings().catch(() => { wrap.innerHTML = `<div class="empty" style="border:0"><b>Standings didn't load</b>The feed may be busy.<br><button class="btn" data-retry="standings">Try again</button></div>`; });
@@ -1226,7 +1302,7 @@ function renderStandings() {
   if (S.stdConf === 5) { lazy('sim').then(m => m.renderOdds(wrap)).catch(() => { wrap.innerHTML = '<div class="empty" style="border:0"><b>Playoff odds didn\'t load</b><button class="btn" data-retry="standings">Try again</button></div>'; }); return; }
   if (S.stdConf !== 4 && !wrap.classList.contains('tbl-wrap')) { wrap.classList.add('tbl-wrap', 'drag-x'); wrap.dataset.drag = ''; }
   if (S.stdConf === 4) { if (!wrap.querySelector('.cup')) wrap.innerHTML = '<div class="sk" style="height:420px"></div>'; lazy('cup').then(m => m.renderCup(wrap)).catch(() => { wrap.innerHTML = '<div class="empty" style="border:0"><b>The NBA Cup didn\'t load</b><button class="btn" data-retry="standings">Try again</button></div>'; }); return; }
-  if (S.stdConf === 3) { wrap.innerHTML = '<div class="sk" style="height:420px"></div>'; lazy('playoff').then(m => { if (S.stdConf === 3) { wrap.innerHTML = m.playoffBracket(); dragScroll(wrap); } }).catch(() => { wrap.innerHTML = '<div class="empty"><b>Couldn\'t load the bracket</b>Check your connection.</div>'; }); return; }
+  if (S.stdConf === 3) { wrap.innerHTML = '<div class="sk" style="height:420px"></div>'; lazy('playoff').then(m => { if (S.stdConf === 3) { wrap.innerHTML = m.playoffBracket(); dragScroll(wrap); roundsIn(wrap, [0, 1, 2, 3].map(c => $$(`.bk-col:nth-child(${c + 1}) .bk-m`, wrap)).concat([$$('.bk-final', wrap)]), LGK); } }).catch(() => { wrap.innerHTML = '<div class="empty"><b>Couldn\'t load the bracket</b>Check your connection.</div>'; }); return; }
   let rows, league = S.stdConf === 2;
   if (league) {
     rows = S.standings.confs.flatMap(c => c.rows).sort((a, b) => (parseFloat(b.pct) || 0) - (parseFloat(a.pct) || 0) || b.w - a.w);
@@ -1236,6 +1312,8 @@ function renderStandings() {
   const so = S.stdSort, sorted = !!so && STD_COLS.some(c => c[0] === so.k);
   if (sorted) rows = [...rows].sort((a, b) => (stdVal(b, so.k) - stdVal(a, so.k)) * so.dir * (STD_LOW.has(so.k) ? -1 : 1) || a.seed - b.seed);
   if (!wrap._sortWired) { wrap._sortWired = true; wrap.addEventListener('click', e => { const h = e.target.closest('[data-stdsort]'); if (!h) return; const k = h.dataset.stdsort, c = S.stdSort; S.stdSort = c?.k !== k ? { k, dir: 1 } : c.dir === 1 ? { k, dir: -1 } : null; const x = wrap.scrollLeft; renderStandings(); wrap.scrollLeft = x; }); }
+  // teams that changed places (a refresh, or a tap on a column heading) slide to their new spots
+  const slid = slideRows(wrap, '.std tr[data-team]', 'team');
   wrap.innerHTML = `<table class="std">
     <thead><tr><th>${league || sorted ? '#' : 'Seed'} · Team</th>${STD_COLS.map(([k, l]) => `<th class="std-sort${sorted && so.k === k ? ' on' : ''}" data-stdsort="${k}" title="Sort by ${l}">${l}${sorted && so.k === k ? (so.dir === 1 ? ' ↓' : ' ↑') : ''}</th>`).join('')}</tr></thead>
     <tbody>${rows.map((r, i) => {
@@ -1251,6 +1329,7 @@ function renderStandings() {
         <td><span class="diffbar"><i data-w="${w}" style="background:${r.diff >= 0 ? 'var(--win)' : 'var(--loss)'}"></i><span class="${r.diff >= 0 ? 'strk-w' : 'strk-l'}">${r.diff > 0 && !String(r.diffD).startsWith('+') ? '+' : ''}${esc(r.diffD)}</span></span></td>
       </tr>`;
     }).join('')}</tbody></table>`;
+  slid();
   dragScroll(wrap);
   requestAnimationFrame(() => requestAnimationFrame(() => $$('.diffbar i', wrap).forEach(i => i.style.width = i.dataset.w + 'px')));
 }
@@ -1609,6 +1688,7 @@ async function openGame(id, opts = {}) {
       return;
     }
     if (sheet.live !== live) { sheet.live = live; awakeSync(); }
+    sheet.was = sheet.now; sheet.now = g.state;
     const sit = live ? situation(d) : null;
     if (sit) { S.sit[id] = sit; S.sitAt[id] = Date.now(); }
     const sitOf = s => sit?.teams?.[s.id] ? `<span class="gh-sit">${sitHTML(sit.teams[s.id])}</span>` : '';
@@ -1667,7 +1747,10 @@ async function openGame(id, opts = {}) {
     const lay = !first && fresh && $('.g-layout', sheet.body);
     if (lay) { // a live update: change only what moved (the tab's own content is drawn below, a playing clip is left alone)
       const t = document.createElement('template'); t.innerHTML = html;
+      const old = $$('.gh-score > .score', lay).map(x => x.textContent);
       morphDom(lay, t.content.firstElementChild, (x, y) => x.id === 'gpane' || (x.classList?.contains('clips') && x.dataset.clips === y.dataset?.clips));
+      const sc = $$('.gh-score > .score', lay); if (sc.length === old.length) sc.forEach((x, i) => flipScore(x, old[i]));
+      if (sheet.was === 'in' && g.state === 'post') finalGlow($('.gh', lay));
     } else if (fresh) sheet.body.innerHTML = html;
     { const h2 = fresh && $('[data-h2h]', sheet.body); if (h2 && !S.h2hHTML?.[h2.dataset.h2h]) lazy('h2h').then(m => m.fillH2H(h2)).catch(() => {}); }
     // college and WNBA: ESPN often has no video, but a YouTube one may be in Replay
@@ -2967,7 +3050,7 @@ function saveImage({ blob, name }) {
   toast('Image saved to your downloads');
 }
 
-const NEWS_LATEST = '2026-12-22a'; // must match the first entry in m/news.js
+const NEWS_LATEST = '2026-12-25a'; // must match the first entry in m/news.js
 const NEWS_KEY = 'fc-news-seen';
 function markNews() { $$('.news-dot').forEach(d => { d.hidden = lsGet(NEWS_KEY) === NEWS_LATEST; }); }
 
@@ -4391,11 +4474,11 @@ document.addEventListener('click', e => {
   if (el.closest('[data-week]')) { openWeek(); return; }
   if (el.closest('[data-today]')) { openToday(); return; }
   if (el.closest('[data-alerts]')) { toggleAlerts(); return; }
-  const wb = el.closest('[data-watch]'); if (wb) { const id = wb.dataset.watch; toggleWatch(id, S.watchInfo?.[id]); return; }
+  const wb = el.closest('[data-watch]'); if (wb) { const id = wb.dataset.watch; toggleWatch(id, S.watchInfo?.[id]); if (watch.some(w => String(w.id) === String(id))) starPop(`[data-watch="${id}"]`); return; }
   const pk = el.closest('[data-pick]'); if (pk) { const [gid, tid] = pk.dataset.pick.split(':'); makePick(gid, tid); return; }
   const rs = el.closest('[data-rsort]'); if (rs) { S.rankSort = rs.dataset.rsort; if (S.ranks) drawRankings(S.ranks.rows); return; }
   const tmo = el.closest('[data-tmode]'); if (tmo) { S.teamsMode = tmo.dataset.tmode; $$('#teamsSeg button').forEach(b => b.setAttribute('aria-pressed', b === tmo)); placeKnob($('#teamsSeg')); renderTeams(); return; }
-  const fv = el.closest('[data-fav]'); if (fv) { setFav(fv.dataset.fav); return; }
+  const fv = el.closest('[data-fav]'); if (fv) { setFav(fv.dataset.fav); if (favId === fv.dataset.fav) starPop(`[data-fav="${favId}"]`); return; }
   if (el.closest('[data-search]')) { openSearch(); return; }
   const ak = el.closest('[data-ask]'); if (ak) { closeSearch(); openAsk(ak.dataset.ask || ''); return; }
   if (el.closest('[data-mv]')) { openMulti(); return; }

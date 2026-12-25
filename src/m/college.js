@@ -201,6 +201,11 @@ function renderBracket(wrap, tabs) {
       <div class="bk-scroll drag-x" data-drag><div class="bk-rounds" style="grid-template-columns:repeat(${rounds.length}, minmax(220px, 1fr))">${rounds.map(c => `<div class="bk-col"><div class="bk-h">${esc(c.r)}</div>${c.games.map(g => bkCard(g)).join('')}</div>`).join('')}</div></div>`;
   }
   wrap.innerHTML = ctrl + body;
+  // the rounds come in one after the other when a bracket opens (not again when a live score refreshes it)
+  if (total) {
+    const cells = $$('.bk-grid > .bk-cell', wrap), cols = cells.length ? [1, 2, 3, 4].map(c => cells.filter(x => parseInt(x.style.gridColumn) === c)) : $('.bk-ff', wrap) ? $$('.bk-ff > div', wrap).map(d => $$('.bk-c', d)) : $$('.bk-rounds > .bk-col', wrap).map(d => $$('.bk-c', d));
+    roundsIn(wrap, cols, `${kind}:${yr}:${kind === 'ncaa' ? CS.breg : CS.bconf}`);
+  }
   $$('.bk-scroll, .bk-regs', wrap).forEach(dragScroll);
   requestAnimationFrame(() => { placeKnob($('#csSeg')); placeKnob($('#bkSeg')); placeKnob($('#bkYr')); });
 }

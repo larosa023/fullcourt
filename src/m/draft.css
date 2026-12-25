@@ -99,3 +99,21 @@
 }
 
 .dr-via { color: var(--ink-2, var(--ink)); font-weight: 600; }
+
+/* the lottery drawing */
+.lot-show { position: fixed; inset: 0; z-index: 1500; display: grid; place-items: center; padding: 20px; background: color-mix(in oklab, var(--bg) 90%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); cursor: pointer; }
+.lot-in { display: grid; justify-items: center; gap: 16px; width: min(330px, 100%); }
+.lot-drum { position: relative; width: 250px; height: 250px; border-radius: 50%; border: 3px solid var(--ink); background: var(--surface); box-shadow: inset 0 0 0 6px var(--surface-2); }
+.lot-ball { position: absolute; left: calc(50% - 23px); top: calc(50% - 23px); width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: var(--bg); border: 1.5px solid var(--line); will-change: transform; }
+.lot-ball .lg { width: 28px; height: 28px; }
+.lot-ball.fly { position: fixed; z-index: 2; border-color: var(--accent); }
+.lot-out { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; width: 100%; }
+.lot-out li { display: grid; grid-template-columns: 30px 1fr; align-items: center; min-height: 46px; padding: 4px 12px; border-radius: 12px; border: 1px dashed var(--line); }
+.lot-out em { font-style: normal; font-family: var(--display); font-stretch: 75%; font-weight: 800; font-size: 24px; color: var(--muted); }
+.lot-slot { display: flex; align-items: center; gap: 9px; visibility: hidden; transform-origin: left center; }
+.lot-slot b { font-weight: 700; font-size: 16px; } .lot-slot small { color: var(--muted); font-size: 12px; }
+.lot-slot .lg { width: 30px; height: 30px; }
+.lot-out li.in { border: 1px solid var(--line); background: var(--surface); box-shadow: inset 4px 0 0 var(--tc); }
+.lot-out li.in em { color: var(--ink); } .lot-out li.in .lot-slot { visibility: visible; }
+.lot-out li.in:first-child { border-color: var(--accent); }
+.lot-skip { font-size: 12.5px; color: var(--muted); }

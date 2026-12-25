@@ -134,6 +134,37 @@ function runLottery(L) {
   return drawn;
 }
 
+// the drawing: the lottery teams tumble in the drum, then the top picks come out one at a time, last one first. A tap
+// skips to the result; with reduced motion there's no show at all.
+function lotteryShow(L, s) {
+  if (!canMove()) return Promise.resolve();
+  const own = Object.fromEntries(dFill(L, s).filter(x => x.round === 1 && x.orig).map(x => [x.orig, x.team])), nm = a => L.teams[a]?.short || a;
+  const el = document.createElement('div'); el.className = 'lot-show'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Draft lottery');
+  const n = L.lottery.length, D = 250, B = 46, R = (D - B) / 2 - 7;
+  el.innerHTML = `<div class="lot-in"><span class="eyebrow">${L.year} Draft lottery</span><div class="lot-drum">${L.lottery.map(a => `<i class="lot-ball" data-a="${esc(a)}">${logo(a, 64)}</i>`).join('')}</div>
+    <ol class="lot-out">${s.lot.map((a, i) => `<li style="--tc:${L.teams[own[a] || a]?.color ? '#' + L.teams[own[a] || a].color : teamColor(own[a] || a)}"><em>${i + 1}</em><span class="lot-slot">${logo(own[a] || a, 64)}<b>${esc(nm(own[a] || a))}</b>${own[a] && own[a] !== a ? `<small>via ${esc(nm(a))}</small>` : ''}</span></li>`).join('')}</ol><span class="lot-skip">Tap to skip</span></div>`;
+  document.body.append(el);
+  const spot = () => { const a = Math.random() * Math.PI * 2, r = R * Math.sqrt(Math.random()); return `translate(${Math.cos(a) * r}px, ${Math.sin(a) * r}px) rotate(${Math.random() * 360 - 180}deg)`; };
+  const balls = Object.fromEntries($$('.lot-ball', el).map(b => [b.dataset.a, b]));
+  const spins = Object.values(balls).map(b => { const p = Array.from({ length: 7 }, spot); return b.animate([...p, p[0]].map(transform => ({ transform })), { duration: 2300 + Math.random() * 900, iterations: Infinity, easing: 'linear' }); });
+  el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
+  return new Promise(done => {
+    let over = false; const timers = [];
+    const end = () => { if (over) return; over = true; timers.forEach(clearTimeout); removeEventListener('keydown', key); el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'forwards' }); setTimeout(() => { spins.forEach(x => x.cancel()); el.remove(); }, 220); done(); };
+    const key = e => { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); end(); } };
+    addEventListener('keydown', key); el.addEventListener('click', end);
+    const li = $$('.lot-out li', el), k = s.lot.length;
+    s.lot.slice().reverse().forEach((a, j) => timers.push(setTimeout(() => {
+      const i = k - 1 - j, b = balls[a], to = li[i], r = b.getBoundingClientRect(), t = $('.lot-slot', to).getBoundingClientRect(), z = pageZoom();
+      const f = b.cloneNode(true); f.classList.add('fly'); f.style.left = r.left / z + 'px'; f.style.top = r.top / z + 'px'; el.append(f); b.style.visibility = 'hidden';
+      const dx = (t.left - r.left) / z, dy = (t.top + t.height / 2 - r.top - r.height / 2) / z;
+      f.animate([{ transform: 'none' }, { transform: 'translate(0, -26px) scale(1.5)', offset: .38 }, { transform: `translate(${dx}px, ${dy}px) scale(.75)` }], { duration: 620, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' }).onfinish = () => { f.remove(); to.classList.add('in'); $('.lot-slot', to).animate([{ transform: 'scale(1.12)' }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.3,1.6,.5,1)' }); };
+    }, 1100 + j * 850 + (i0(j, k) ? 350 : 0))));
+    timers.push(setTimeout(end, 1100 + k * 850 + 350 + 1500));
+  });
+}
+const i0 = (j, k) => j === k - 1; // a beat longer before the first pick
+
 // the Draft tab has three modes: this year's mock draft, past classes (with how careers turned out), team draft history
 DS.mode = (() => { try { return localStorage.getItem('fc-dr-mode') || 'mock'; } catch (e) { return 'mock'; } })();
 const draftModes = () => `<div class="seg dr-mode" role="tablist" aria-label="Draft"><span class="knob"></span>${[['mock', 'Mock draft'], ['past', 'Past classes'], ['team', 'Team history']].map(([k, t]) => `<button data-drmode="${k}" aria-pressed="${DS.mode === k}">${t}</button>`).join('')}</div>`;
@@ -269,7 +300,7 @@ function wireDraft(root) {
     if (t.closest('[data-dretry]')) { draftP = null; renderDraft(); return; }
     const rd = t.closest('[data-dround]'); if (rd) { DS.round = +rd.dataset.dround; renderDraft(); return; }
     const ps = t.closest('[data-dpos]'); if (ps) { DS.pos = ps.dataset.dpos; renderDraft(); return; }
-    const lot = t.closest('[data-dlot]'); if (lot) { const { lg, L } = await ctx(); const s = dSaved(L._k || lg, L.year); s.lot = lot.dataset.dlot === 'run' ? runLottery(L) : null; dSave(L._k || lg, L.year, s); DS.round = 1; renderDraft(); return; }
+    const lot = t.closest('[data-dlot]'); if (lot) { const { lg, L } = await ctx(); const s = dSaved(L._k || lg, L.year); s.lot = lot.dataset.dlot === 'run' ? runLottery(L) : null; dSave(L._k || lg, L.year, s); DS.round = 1; if (s.lot) await lotteryShow(L, s); renderDraft(); return; }
     if (t.closest('[data-dreset]')) { const { lg, L } = await ctx(); dSave(L._k || lg, L.year, { locks: {}, lot: null }); renderDraft(); return; }
     const ul = t.closest('[data-dunlock]'); if (ul) { const { lg, L } = await ctx(); const s = dSaved(L._k || lg, L.year); delete s.locks[ul.dataset.dunlock]; dSave(L._k || lg, L.year, s); renderDraft(); return; }
     const ch = t.closest('[data-dchange]'); if (ch) { const { lg, L } = await ctx(); dPicker(lg, L, +ch.dataset.dchange); return; }

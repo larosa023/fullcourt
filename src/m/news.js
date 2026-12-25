@@ -1,6 +1,12 @@
 /* ---------------- what's new ---------------- */
 // newest first; bump the first entry's id when adding updates so the dot shows again
 const UPDATES = [
+  { id: '2026-12-25a', date: 'Dec 25', items: [
+    ['Scores that move', 'When a team scores, its number flips over. The win bar slides toward whoever is pulling ahead, and a game glows once when it goes final. With scores hidden, none of it plays.'],
+    ['A real lottery drawing', 'Run the lottery on the Mock Draft and the teams tumble in the drum, then the top picks come out one at a time, saving No. 1 for last. Tap to skip.'],
+    ['Trades cross over', 'When a trade works, the Trade machine shows everyone crossing to their new team.'],
+    ['More small touches', 'Teams slide past each other when the standings change or you sort them, brackets open round by round, and starring a player or team pops. Motion is off if your device, or Settings, asks for less of it.'],
+  ] },
   { id: '2026-12-22a', date: 'Dec 22', items: [
     ['Hide scores', 'Recording tonight\'s game? The eye button on Scores (or Settings) hides every live and final score from the last week until you tap a game. It also covers the ticker, the browser tab, Today, This week, Replay, search and team schedules, and opening a game asks first.'],
     ['Team schedules on your calendar', 'Every NBA and WNBA team page has "Add to my calendar" under its calendar: iPhone or Mac, Google or Outlook. Every game goes in with its time and TV channel, and it keeps up when games move.'],

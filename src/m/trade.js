@@ -98,6 +98,8 @@ function renderTrade(pane, d, kit) {
       <p><span>Gets</span>${items(r.inP, r.inPk)}</p><p><span>Sends</span>${items(r.outP, r.outPk)}</p>
       ${r.fails.map(f => `<p class="dl-f">✕ ${esc(f)}</p>`).join('')}${r.warns.map(f => `<p class="dl-w">! ${esc(f)}</p>`).join('')}${!r.fails.length && r.how ? `<p class="dl-ok">✓ ${esc(r.how)}</p>` : ''}</div>`;
   };
+  // who ends up where, at a glance: each team's logo with everyone it's getting
+  const swapHTML = () => `<div class="dl-swap n${TR.teams.length}">${TR.teams.map(a => { const r = E.R[a]; return `<div class="dl-sw" data-sw="${a}">${logo(a, 80)}<span>${r.inP.map(p => `<i class="dl-sf" data-from="${esc(p.cur)}" title="${esc(p.name)}">${p.espn ? face(p.espn, p.name, 'cp-f', 96) : '<span class="cp-f"></span>'}<small>${esc(p.name.split(' ').slice(1).join(' ') || p.name)}</small></i>`).join('')}${r.inPk.map(x => `<i class="dl-sf" data-from="${esc(x.from)}"><span class="cp-f pk">${x.round === 1 ? '1st' : '2nd'}</span><small>${x.year}</small></i>`).join('')}</span></div>`; }).join('<b class="dl-sx" aria-hidden="true">⇄</b>')}</div>`;
   const saved = trSaved();
   const any = TR.out.size || TR.picks.length;
   pane.innerHTML = `<div class="dl-top">
@@ -110,11 +112,25 @@ function renderTrade(pane, d, kit) {
       <div class="dl-vh"><b>${!any ? 'Build a trade' : E.ok ? 'This trade works' : `This trade doesn't work${E.fails.length > 1 ? ` (${E.fails.length} problems)` : ''}`}</b>
         <span>${!any ? 'Pick players or picks above.' : E.ok ? `Under ${esc(c.season)} rules, every team's salary, apron and roster checks pass.` : 'See what to fix for each team below.'}</span>
         <div class="dl-acts">${any ? `<button class="btn sm" data-trshare>Share image</button><button class="btn ghost sm" data-trsave>Save</button><button class="link-btn" data-trreset>Clear</button>` : ''}</div></div>
+      ${any && E.ok ? swapHTML() : ''}
       ${any ? `<div class="dl-sums">${TR.teams.map(sum).join('')}</div>` : ''}
     </div>
     ${saved.length ? `<div class="dl-saved"><h3>Saved trades</h3>${saved.map((s, i) => `<div class="dl-sv"><button class="link-btn" data-trload="${i}">${esc(s.label)}</button><small>${esc(new Date(s.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }))} · ${s.ok ? 'works' : "doesn't work"}</small><button class="dl-x" data-trdel="${i}" aria-label="Delete">×</button></div>`).join('')}</div>` : ''}
     <p class="cp-src">Checks salary matching (with trade kickers), the 1st and 2nd aprons, cap room, roster size and recently signed free agents. Not checked: cash, trade exceptions, the 2-month aggregation wait for recently acquired players, and draft pick rules (like not trading 1sts in back-to-back years). Contracts updated ${esc(new Date(d.updated).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }))}.</p>`;
   pane._d = d;
+  // the trade just started working (or changed while it works): everyone crosses over from their old team, the moment this is on screen
+  const sig = any && E.ok ? JSON.stringify([[...TR.out], TR.picks]) : '', box = $('.dl-swap', pane);
+  if (sig && sig !== pane._swap && box && canMove()) {
+    const io = new IntersectionObserver(es => {
+      if (!es.some(e => e.isIntersecting)) return; io.disconnect(); if (!canMove()) return;
+      const at = Object.fromEntries($$('.dl-sw', box).map(x => [x.dataset.sw, x.getBoundingClientRect()]));
+      $$('.dl-sf', box).forEach((f, i) => { const from = at[f.dataset.from], r = f.getBoundingClientRect(); if (!from) return; const dx = from.left + from.width / 2 - r.left - r.width / 2, dy = from.top - at[f.closest('.dl-sw').dataset.sw].top, up = i % 2 ? 34 : -34;
+        f.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: `translate(${dx / 2}px, ${dy / 2 + up}px) scale(1.12)`, offset: .5 }, { transform: 'none' }], { duration: 850, delay: 250 + i * 70, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'backwards' }); });
+      $$('.dl-sx', box).forEach(x => x.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(180deg)' }], { duration: 850, delay: 250, easing: 'cubic-bezier(.5,0,.2,1)' }));
+    }, { threshold: .8 });
+    io.observe(box);
+  }
+  pane._swap = sig;
   if (!pane._wired) { pane._wired = true; wireTrade(pane); }
 }
 
