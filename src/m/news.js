@@ -1,6 +1,12 @@
 /* ---------------- what's new ---------------- */
 // newest first; bump the first entry's id when adding updates so the dot shows again
 const UPDATES = [
+  { id: '2026-12-25b', date: 'Dec 25', items: [
+    ['Shots land on the court', 'Open a game\'s Shots tab and every shot drops onto the court in the order it was taken. During a live game a new make lands with a ring around it.'],
+    ['Charts that draw themselves', 'Win probability and Game flow draw their line left to right the first time you scroll to them, and the latest point pops at the end.'],
+    ['Crunch time', 'In the last two minutes of a game within 5 points, the game\'s card on Scores slowly glows in red so close finishes stand out.'],
+    ['More small touches', 'Picking another day slides its games in from that side, and team calendars slide to the next month. A player\'s points, rebounds and assists count up when you open their page. A Pick\'em pick springs when you tap it, and its check mark pops when it comes in right.'],
+  ] },
   { id: '2026-12-25a', date: 'Dec 25', items: [
     ['Scores that move', 'When a team scores, its number flips over. The win bar slides toward whoever is pulling ahead, and a game glows once when it goes final. With scores hidden, none of it plays.'],
     ['A real lottery drawing', 'Run the lottery on the Mock Draft and the teams tumble in the drum, then the top picks come out one at a time, saving No. 1 for last. Tap to skip.'],

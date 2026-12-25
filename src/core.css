@@ -292,6 +292,15 @@ table.odds-t { width: 100%; border-collapse: collapse; font-size: 13.5px; table-
 
 .enter { animation: rise .55s var(--ease) both; animation-delay: calc(var(--i, 0) * 35ms); }
 @keyframes rise { from { opacity: 0; transform: translateY(12px) scale(.985); } }
+/* another day picked on the date strip: its games slide in from that side */
+#games[data-slide="next"] > .enter { animation-name: dayNext; }
+#games[data-slide="prev"] > .enter { animation-name: dayPrev; }
+@keyframes dayNext { from { opacity: 0; transform: translateX(36px); } }
+@keyframes dayPrev { from { opacity: 0; transform: translateX(-36px); } }
+/* crunch time (last two minutes, within 5): the card's edge breathes in the live colour */
+.game.crunch .status { color: var(--live); font-weight: 650; }
+.game.crunch::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 2px var(--live), inset 0 0 22px color-mix(in oklab, var(--live) 22%, transparent); opacity: 0; animation: crunch 1.8s ease-in-out infinite; }
+@keyframes crunch { 50% { opacity: 1; } }
 
 /* performers */
 .perf-block { margin: 26px 0 0; }
@@ -801,6 +810,8 @@ kbd { font-family: var(--mono); font-size: 11px; padding: 1px 6px; border-radius
 .shot-wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
 .court { width: 100%; max-width: 560px; height: auto; display: block; margin: 0 auto; border-radius: 10px; }
 .court .sm { transition: transform .15s; }
+.court .sm, .court .sm > path, .court .sm-ring, .wp .end, .flow .end { transform-box: fill-box; transform-origin: center; }
+.court .sm-ring { pointer-events: none; }
 .court .sm:hover { filter: brightness(1.15); }
 .shot-tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .shot-tbl td { padding: 8px 4px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
@@ -1360,7 +1371,7 @@ html.switching .mast, html.switching .mast * { transition: color .22s ease, back
 .pk-t.wrong { border-color: var(--loss); background: color-mix(in oklab, var(--loss) 12%, var(--surface)); }
 .pk-st { text-align: right; font-family: var(--mono); font-size: 11px; color: var(--muted); white-space: nowrap; }
 .pk-live { color: var(--live); }
-.pk-res { font-weight: 700; font-size: 14px; font-family: var(--body); }
+.pk-res { display: inline-block; font-weight: 700; font-size: 14px; font-family: var(--body); }
 .pk-res.w { color: var(--win); } .pk-res.l { color: var(--loss); }
 .pk-day { font-size: 12px; color: var(--muted); padding-top: 8px; margin-top: 4px; border-top: 1px dashed var(--line); }
 

@@ -182,6 +182,61 @@ function starPop(sel) {
     p.animate([{ transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }, { transform: `translate(calc(-50% + ${Math.cos(a) * d}px), calc(-50% + ${Math.sin(a) * d}px)) scale(0)`, opacity: 1 }], { duration: 560, delay: 90, easing: 'cubic-bezier(.1,.7,.3,1)', fill: 'both' }).onfinish = () => p.remove();
   }
 }
+// run fn once, the first time el is at least partly on screen (straight away where the browser can't tell)
+function whenSeen(el, fn) {
+  if (!('IntersectionObserver' in window)) return fn();
+  const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); fn(); } }, { threshold: .3 });
+  io.observe(el);
+}
+// a chart (win probability, game flow) draws its line left to right the first time you see it: the shading fades in
+// behind the pen and the latest point pops at the end. The line is hidden from the start, so nothing flashes.
+function drawIn(card) {
+  if (!card || card._drawn || !canMove()) return; card._drawn = 1;
+  const ln = $('.ln', card), ar = $$('.ar', card), end = $('.end', card); if (!ln) return;
+  const all = [
+    ln.animate([{ strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDasharray: '1 1', strokeDashoffset: 0 }], { duration: 1300, easing: 'cubic-bezier(.45,.05,.35,1)', fill: 'backwards' }),
+    ...ar.map(a => a.animate([{ opacity: 0 }, { opacity: 0, offset: .15 }, {}], { duration: 1300, easing: 'ease-out', fill: 'backwards' })),
+    ...(end ? [end.animate([{ scale: '0' }, { scale: '1.8', offset: .6 }, { scale: '1' }], { duration: 420, delay: 1200, easing: 'ease-out', fill: 'backwards' })] : []),
+  ];
+  all.forEach(a => a.pause());
+  whenSeen(card, () => all.forEach(a => a.play()));
+}
+// shots land on the court one after another, in game order, when the chart opens or a filter changes. On a live refresh
+// only the new ones land, and a make throws a ring. Each mark only scales and fades.
+function shotsIn(pane, key) {
+  const marks = $$('.court .marks .sm', pane), id = m => m.dataset.n;
+  const seen = pane._shots, again = seen && pane._shotsKey === key;
+  pane._shots = new Set(marks.map(id)); pane._shotsKey = key;
+  if (!marks.length || !canMove()) return;
+  const part = m => m.classList.contains('miss') ? m.lastElementChild : m;
+  if (!again) {
+    const order = [...marks].sort((a, b) => a.dataset.n - b.dataset.n), gap = Math.min(14, 760 / order.length);
+    order.forEach((m, i) => part(m).animate([{ opacity: 0, scale: '2.2' }, { opacity: 1, scale: '.85', offset: .65 }, { opacity: 1, scale: '1' }], { duration: 380, delay: 60 + i * gap, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' }));
+    return;
+  }
+  for (const m of marks) {
+    if (seen.has(id(m))) continue;
+    part(m).animate([{ opacity: 0, scale: '3' }, { opacity: 1, scale: '.8', offset: .6 }, { opacity: 1, scale: '1' }], { duration: 520, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' });
+    if (m.classList.contains('miss')) continue;
+    const r = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    for (const [k, v] of [['cx', m.getAttribute('cx')], ['cy', m.getAttribute('cy')], ['r', 7], ['fill', 'none'], ['stroke', m.getAttribute('fill')], ['stroke-width', 2.5], ['class', 'sm-ring']]) r.setAttribute(k, v);
+    m.after(r);
+    r.animate([{ opacity: .9, scale: '1' }, { opacity: 0, scale: '3.2' }], { duration: 900, delay: 150, easing: 'ease-out', fill: 'both' }).onfinish = () => r.remove();
+  }
+}
+// numbers count up from zero (a player's points, rebounds and assists when the page opens)
+function countUp(els) {
+  if (!canMove()) return;
+  for (const el of els) {
+    const to = el.textContent, n = parseFloat(to); if (!/^\d+(\.\d+)?$/.test(to.trim()) || !(n > 0)) continue;
+    const dp = (to.split('.')[1] || '').length, t0 = performance.now() + 120;
+    el.textContent = (0).toFixed(dp);
+    const step = t => { if (el.textContent === to) return; const p = Math.max(0, Math.min(1, (t - t0) / 900)); el.textContent = p < 1 ? (n * (1 - (1 - p) ** 3)).toFixed(dp) : to; if (p < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
+}
+// a quick press-and-spring on something you just tapped (a Pick'em pick)
+function springIn(el) { if (el && canMove()) el.animate([{ transform: 'scale(1)' }, { transform: 'scale(.9)', offset: .25 }, { transform: 'scale(1.06)', offset: .6 }, { transform: 'none' }], { duration: 460, easing: 'ease-out' }); }
 // what each game looked like last time it was drawn, so a refresh knows what just happened
 const lastG = new Map(), justDone = new Map();
 function gameMoments(list) {
@@ -914,9 +969,11 @@ function centerRail(smooth = true) {
   if (!b) return;
   rail.scrollTo({ left: b.offsetLeft - rail.clientWidth / 2 + b.offsetWidth / 2, behavior: smooth && !reduced ? 'smooth' : 'auto' });
 }
+let dayDir = 0; // which way the last tap on the date strip went, so the new day's games slide in from that side
 function pickDate(d) {
   if (d === S.date) return;
   cScope = null;
+  dayDir = d > S.date ? 1 : -1;
   S.date = d;
   $$('#rail .day').forEach(b => b.setAttribute('aria-pressed', b.dataset.date === d));
   centerRail();
@@ -1060,7 +1117,9 @@ function gameCard(g, i) {
     if (post && g.hasHl) foot = foot.replace('</div>', `<span class="g-hl" title="Highlights available: open the game">${PLAY_ICON}<em class="g-lbl">Highlights</em></span></div>`);
     if (!IS_C || live) foot = foot.replace(/<\/div>$/, `<span class="g-court" data-court="${g.id}" role="button" tabindex="0" title="Watch on the 2D court" aria-label="Court view">${COURT_ICON}<em class="g-lbl">Court</em></span></div>`);
   }
-  return `<button class="game${live ? ' live' : ''}${isFavGame(g) ? ' fav' : ''}" style="--i:${i}" data-game="${g.id}" aria-label="${esc(g.away.full)} at ${esc(g.home.full)}, ${esc(statusText(g))}">
+  // crunch time: the last two minutes of the 4th (2nd half in college) or overtime, within 5 points
+  const crunch = live && g.period >= REG_PERIODS && !/halftime|end of/i.test(g.desc) && g.clock !== '0.0' && (([m, x]) => x === undefined ? +m : m * 60 + +x)(String(g.clock).split(':')) <= 120 && Math.abs((+g.home.score || 0) - (+g.away.score || 0)) <= 5;
+  return `<button class="game${live ? ' live' : ''}${crunch ? ' crunch' : ''}${isFavGame(g) ? ' fav' : ''}" style="--i:${i}" data-game="${g.id}" aria-label="${esc(g.away.full)} at ${esc(g.home.full)}, ${esc(statusText(g))}">
     <div class="g-top">
       <span class="status${live ? ' live' : ''}">${live ? '<span class="dot on"></span>' : ''}${esc(pre ? fmtShortDate(g.date) : statusText(g))}${live ? toPill(S.sit[g.id], id => id === g.home.id ? g.home.abbr : g.away.abbr) : ''}${isFavGame(g) ? '<span class="fav-tag" title="Your team">★ Your team</span>' : ''}</span>
       ${upsetOf(g) ? `<span class="g-tag up">Upset</span>` : IS_C && isClash(g) ? `<span class="g-tag">Top 25 clash</span>` : cupTag(g) ? `<span class="g-tag cup">${esc(cupTag(g))}</span>` : `<span class="tv">${esc(g.note || g.tv)}</span>`}
@@ -1112,7 +1171,9 @@ function renderGames(animate) {
     $('#games').innerHTML = `<div class="empty" style="grid-column:1/-1"><b>No ${IS_C ? LGN.toLowerCase() + ' basketball' : LGN} games on this date</b>${next ? 'Pick another day, or jump to the nearest games.' : prev ? `No more ${IS_C ? LGN.toLowerCase() + ' basketball' : LGN} games are scheduled this season.` : 'Pick another day on the rail above.'}
       ${prev || next ? `<div class="btn-row" style="justify-content:center;margin-top:12px">${prev ? btn(prev, '← ' + fmtDay(prev, { month: 'short', day: 'numeric' })) : ''}${next ? btn(next, fmtDay(next, { weekday: 'short', month: 'short', day: 'numeric' }) + ' →') : ''}</div>` : ''}</div>`;
   } else {
-    patchList($('#games'), list.map((g, i) => [g.id, gameCard(g, i)]), animate);
+    const gb = $('#games');
+    if (animate) { if (dayDir && canMove()) gb.dataset.slide = dayDir > 0 ? 'next' : 'prev'; else delete gb.dataset.slide; dayDir = 0; }
+    patchList(gb, list.map((g, i) => [g.id, gameCard(g, i)]), animate);
     gameMoments(list);
   }
   renderPerformers(animate);
@@ -1752,6 +1813,7 @@ async function openGame(id, opts = {}) {
       const sc = $$('.gh-score > .score', lay); if (sc.length === old.length) sc.forEach((x, i) => flipScore(x, old[i]));
       if (sheet.was === 'in' && g.state === 'post') finalGlow($('.gh', lay));
     } else if (fresh) sheet.body.innerHTML = html;
+    if (fresh) $$('.g-layout .wp, .g-layout .flow', sheet.body).forEach(drawIn);
     { const h2 = fresh && $('[data-h2h]', sheet.body); if (h2 && !S.h2hHTML?.[h2.dataset.h2h]) lazy('h2h').then(m => m.fillH2H(h2)).catch(() => {}); }
     // college and WNBA: ESPN often has no video, but a YouTube one may be in Replay
     const hls = fresh && $('[data-hlslot]', sheet.body);
@@ -1777,9 +1839,10 @@ async function openGame(id, opts = {}) {
         if (xs.some(Boolean)) { const now = $$(SX, pane); if (now.length === xs.length) now.forEach((el, i) => { if (xs[i]) el.scrollLeft = xs[i]; }); }
       };
       if (tab === 'court' || tab === 'rot' || tab === 'ast') pane._h = null;
+      if (tab !== 'shots') pane._shots = null; // opening the Shots tab again plays the landing again
       if (tab === 'box') put(boxScore(d, sides, boxSide, boxSort));
       if (tab === 'box' && focusPid) { const row = $(`tr[data-player="${focusPid}"]`, pane); if (row) { row.classList.add('focus'); if (!focusDone) { focusDone = true; requestAnimationFrame(() => row.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' })); } } }
-      if (tab === 'shots') put(shotChart(d, sides, shotF));
+      if (tab === 'shots') { put(shotChart(d, sides, shotF)); shotsIn(pane, JSON.stringify(shotF) + id); }
       if (tab === 'court') { if (!pane.firstChild) pane.innerHTML = '<div class="sk" style="height:420px;border-radius:12px"></div>'; lazy('chalk').then(m => { if (pane.isConnected && tab === 'court') m.drawChalk(pane, d, sides, id, live); }).catch(() => { pane.innerHTML = '<div class="empty" style="border:0"><b>The court didn\'t load</b></div>'; }); }
       if (tab === 'team') put(teamCompare(d, sides));
       if (tab === 'plays') put(playsList(d, sides, lastPlayId, plF));
@@ -2148,14 +2211,15 @@ async function openTeam(id) {
     const months = [...new Set(info.map(e => e.ymd.slice(0, 6)))];
     const nx = info.find(e => e.state !== 'post') || info.at(-1);
     let ym = months.includes(S.today.slice(0, 6)) ? S.today.slice(0, 6) : nx.ymd.slice(0, 6);
-    const draw = () => { calBox.innerHTML = calHTML(info, ym, String(id)); };
+    // a new month slides in from the side you moved toward
+    const draw = dir => { calBox.innerHTML = calHTML(info, ym, String(id)); const gr = dir && canMove() && $('.cal-grid', calBox); if (gr) gr.animate([{ opacity: 0, transform: `translateX(${dir * 34}px)` }, { opacity: 1, transform: 'none' }], { duration: 340, easing: 'cubic-bezier(.2,.9,.25,1)' }); };
     draw();
     calBox.addEventListener('click', e => {
       const cp = e.target.closest('[data-calcopy]');
       if (cp) { navigator.clipboard.writeText(cp.dataset.calcopy).then(() => toast('Link copied. Paste it where your calendar app adds a calendar by link'), () => toast('Copying was blocked by the browser')); return; }
       const b = e.target.closest('[data-calm]'); if (!b) return;
       const i = months.indexOf(ym) + +b.dataset.calm;
-      if (months[i]) { ym = months[i]; draw(); }
+      if (months[i]) { ym = months[i]; draw(+b.dataset.calm > 0 ? 1 : -1); }
     });
   }
 }
@@ -2254,6 +2318,7 @@ async function openPlayer(id) {
     </section>` : ''}
     <div class="splits-slot"></div>
     <div class="btn-row">${teamId ? `<button class="btn" data-team="${teamId}">View ${esc(tm.short || 'team')} roster</button>` : ''}<button class="btn ghost" data-cmpwith="${id}">Compare with another player</button></div>`;
+  countUp($$('.big3 b', sheet.body));
   loadNicks().then(N => { const x = N.by[id], el = $('.pl-nick', sheet.body); if (x && el) { el.innerHTML = nickLine(x.nick, 3); el.hidden = false; } });
   wireDrag(sheet.body);
   S.watchInfo = S.watchInfo || {};
@@ -2658,15 +2723,15 @@ function shotChart(d, sides, f) {
   const zone = s => s.three ? 'three' : (Math.abs(s.x - 25) <= 8 && s.y + 4.25 <= 19 ? 'paint' : 'mid');
   const line = arr => { const m = arr.filter(s => s.made).length; return { m, a: arr.length, p: arr.length ? (m / arr.length * 100).toFixed(1) + '%' : '–' }; };
   const rows = [['All shots', shots], ['3-pointers', shots.filter(s => s.three)], ['In the paint', shots.filter(s => zone(s) === 'paint')], ['Mid-range', shots.filter(s => zone(s) === 'mid')]].map(([k, arr]) => [k, line(arr)]);
-  const mark = s => {
+  const mark = (s, n) => {
     const px = Math.max(5, Math.min(495, s.x * 10)), py = Math.max(5, Math.min(462, (s.y + 4.25) * 10));
     const tip = `${s.name || 'Shot'} · ${s.made ? 'Made' : 'Missed'} ${s.three ? '3PT' : '2PT'} · ${perLabel(s.per)} ${s.clock}`;
     const c = colorOf(s.team);
     return s.made
-      ? `<circle class="sm" cx="${px}" cy="${py}" r="6.5" fill="${c}" stroke="var(--court)" stroke-width="1.5"><title>${esc(tip)}</title></circle>`
-      : `<g class="sm miss" transform="translate(${px} ${py})"><title>${esc(tip)}</title><circle r="7" fill="transparent"/><path d="M-4.5 -4.5L4.5 4.5M4.5 -4.5L-4.5 4.5" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/></g>`;
+      ? `<circle class="sm" data-n="${n}" cx="${px}" cy="${py}" r="6.5" fill="${c}" stroke="var(--court)" stroke-width="1.5"><title>${esc(tip)}</title></circle>`
+      : `<g class="sm miss" data-n="${n}" transform="translate(${px} ${py})"><title>${esc(tip)}</title><circle r="7" fill="transparent"/><path d="M-4.5 -4.5L4.5 4.5M4.5 -4.5L-4.5 4.5" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/></g>`;
   };
-  const sorted = [...shots.filter(s => !s.made), ...shots.filter(s => s.made)];
+  const sorted = [...shots.map((s, n) => [s, n]).filter(([s]) => !s.made), ...shots.map((s, n) => [s, n]).filter(([s]) => s.made)];
   const teamBtns = [['all', 'Both'], [sides[0].id, sides[0].abbr], [sides[1].id, sides[1].abbr]];
   return `<div class="shot-ctl">
       <div class="seg"><span class="knob"></span>${teamBtns.map(([k, t]) => `<button data-shteam="${k}" aria-pressed="${f.team === k}">${esc(t)}</button>`).join('')}</div>
@@ -2680,7 +2745,7 @@ function shotChart(d, sides, f) {
       </div>
     </div>
     <div class="shot-wrap">
-      <svg class="court" viewBox="0 0 500 470" role="img" aria-label="Shot chart, ${shots.length} shots${f.per !== 'all' ? `, ${perName(f.per)} only` : ''}">${COURT}${f.view === 'zones' ? shotZones(shots) : `<g class="marks">${sorted.map(mark).join('')}</g>`}</svg>
+      <svg class="court" viewBox="0 0 500 470" role="img" aria-label="Shot chart, ${shots.length} shots${f.per !== 'all' ? `, ${perName(f.per)} only` : ''}">${COURT}${f.view === 'zones' ? shotZones(shots) : `<g class="marks">${sorted.map(([s, n]) => mark(s, n)).join('')}</g>`}</svg>
       <div class="shot-side">
         ${f.per !== 'all' || f.clutch ? `<p class="shot-only">${esc([f.per !== 'all' && perName(f.per), f.clutch && 'Clutch'].filter(Boolean).join(' · '))} only · <button data-shper="all" data-shreset>Show the whole game</button></p>` : ''}
         <table class="shot-tbl"><tbody>${rows.map(([k, v]) => `<tr><td>${k}</td><td><b>${v.m}/${v.a}</b></td><td>${v.p}</td></tr>`).join('')}</tbody></table>
@@ -2760,10 +2825,10 @@ function flowCard(d, sides) {
         <text x="${Math.min(W - 30, Math.max(30, (x(r.t0) + x(r.t1)) / 2))}" y="${r.team === 'home' ? T - 9 : H - B + 15}" text-anchor="middle" class="ax run">${esc(abbr(r.team))} ${r.tp}–${r.op}</text>`).join('')}
       ${qs.map(t => `<line x1="${x(t)}" x2="${x(t)}" y1="${T}" y2="${H - B}" stroke="var(--line)"/>`).join('')}
       <line x1="${L}" x2="${W - R}" y1="${mid}" y2="${mid}" stroke="var(--muted)" stroke-dasharray="3 4" opacity=".7"/>
-      <path d="${area}" fill="var(--sideB)" opacity=".28" clip-path="url(#fa${n})"/>
-      <path d="${area}" fill="var(--sideA)" opacity=".28" clip-path="url(#fb${n})"/>
-      <path d="${path}" fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-linejoin="round"/>
-      <circle cx="${x(lastT)}" cy="${y(pts.at(-1)[1])}" r="4" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"/>
+      <path class="ar" d="${area}" fill="var(--sideB)" opacity=".28" clip-path="url(#fa${n})"/>
+      <path class="ar" d="${area}" fill="var(--sideA)" opacity=".28" clip-path="url(#fb${n})"/>
+      <path class="ln" d="${path}" pathLength="1" fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-linejoin="round"/>
+      <circle class="end" cx="${x(lastT)}" cy="${y(pts.at(-1)[1])}" r="4" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"/>
       <text x="${L + 4}" y="${T + 11}" class="ax">${esc(sides[1].abbr)} +${maxAbs}</text>
       <text x="${L + 4}" y="${H - B - 5}" class="ax">${esc(sides[0].abbr)} +${maxAbs}</text>
       ${qLabels}
@@ -3050,7 +3115,7 @@ function saveImage({ blob, name }) {
   toast('Image saved to your downloads');
 }
 
-const NEWS_LATEST = '2026-12-25a'; // must match the first entry in m/news.js
+const NEWS_LATEST = '2026-12-25b'; // must match the first entry in m/news.js
 const NEWS_KEY = 'fc-news-seen';
 function markNews() { $$('.news-dot').forEach(d => { d.hidden = lsGet(NEWS_KEY) === NEWS_LATEST; }); }
 
@@ -3418,11 +3483,11 @@ function wpChart(d, sides) {
       </defs>
       ${qs.map(t => `<line x1="${x(t)}" x2="${x(t)}" y1="${T}" y2="${H - B}" stroke="var(--line)"/>`).join('')}
       <line x1="${L}" x2="${W - R}" y1="${mid}" y2="${mid}" stroke="var(--muted)" stroke-dasharray="3 4" opacity=".7"/>
-      <path d="${area}" fill="var(--sideB)" opacity=".26" clip-path="url(#wa${n})"/>
-      <path d="${area}" fill="var(--sideA)" opacity=".26" clip-path="url(#wb${n})"/>
-      <path d="${path}" fill="none" stroke="var(--ink)" stroke-width="1.7" stroke-linejoin="round"/>
+      <path class="ar" d="${area}" fill="var(--sideB)" opacity=".26" clip-path="url(#wa${n})"/>
+      <path class="ar" d="${area}" fill="var(--sideA)" opacity=".26" clip-path="url(#wb${n})"/>
+      <path class="ln" d="${path}" pathLength="1" fill="none" stroke="var(--ink)" stroke-width="1.7" stroke-linejoin="round"/>
       ${swings.map(s => { const q = pts[s.i]; return `<circle cx="${x(q.t).toFixed(1)}" cy="${y(q.h).toFixed(1)}" r="5" fill="none" stroke="${s.d > 0 ? 'var(--sideB)' : 'var(--sideA)'}" stroke-width="2"/>`; }).join('')}
-      <circle cx="${x(last.t).toFixed(1)}" cy="${y(last.h).toFixed(1)}" r="4" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"/>
+      <circle class="end" cx="${x(last.t).toFixed(1)}" cy="${y(last.h).toFixed(1)}" r="4" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"/>
       <g class="wp-evs">${evs.map(evMark).join('')}</g>
       <line class="wp-guide" x1="0" x2="0" y1="${T}" y2="${H - B}" stroke="var(--ink)" stroke-width="1" opacity="0"/>
       <circle class="wp-dot" cx="0" cy="0" r="4" fill="var(--ink)" opacity="0"/>
@@ -4339,6 +4404,7 @@ function pickRecord() {
   for (let i = done.length - 1; i >= 0; i--) { if (!kind) kind = done[i].res; if (done[i].res !== kind) break; streak++; }
   return { w, l: done.length - w, streak: streak ? `${kind}${streak}` : '' };
 }
+const pkWas = new Map();
 function renderPicks() {
   const box = $('#pickPanel'); if (!box) return;
   if (!S.games.length) { box.hidden = true; return; }
@@ -4359,8 +4425,14 @@ function renderPicks() {
       return `<button class="pk-t${mine ? ' on' : ''}${res}" data-pick="${g.id}:${s.id}" ${open ? '' : 'disabled'} aria-pressed="${mine}">${logo(s.abbr, 40)}<b>${esc(s.abbr)}</b>${g.state !== 'pre' ? `<span>${esc(s.score)}</span>` : ''}</button>`;
     };
     const st = g.state === 'pre' ? esc(fmtTime(g.date, true)) : g.state === 'in' ? `<span class="pk-live">${esc(statusText(g))}</span>` : (p?.res ? `<span class="pk-res ${p.res === 'W' ? 'w' : 'l'}">${p.res === 'W' ? '✓' : '✗'}</span>` : 'Final');
-    return `<div class="pk-row">${side(g.away)}<i>@</i>${side(g.home)}<span class="pk-st">${st}</span></div>`;
+    return `<div class="pk-row" data-pkrow="${g.id}">${side(g.away)}<i>@</i>${side(g.home)}<span class="pk-st">${st}</span></div>`;
   }).join('') + (day.length ? `<div class="pk-day">${S.date === S.today ? 'Today' : esc(fmtDay(S.date, { weekday: 'long' }))}: ${dayDone ? `${dayW} of ${dayDone} right` : ''}${dayDone && day.length > dayDone ? ' · ' : ''}${day.length > dayDone ? `${day.length - dayDone} pick${day.length - dayDone === 1 ? '' : 's'} waiting on results` : ''}</div>` : `<div class="pk-day">Tap a team to pick the winner. Picks lock at tip-off.</div>`);
+  // a pick that just came out right: its check mark pops (only one you watched go from waiting to right, not old ones)
+  for (const g of list) {
+    const r = picks[g.id]?.res || '';
+    if (pkWas.get(g.id) === '' && r === 'W') { const c = $(`[data-pkrow="${g.id}"] .pk-res`); if (c && canMove()) c.animate([{ transform: 'scale(0) rotate(-30deg)' }, { transform: 'scale(1.6) rotate(8deg)', offset: .55 }, { transform: 'none' }], { duration: 640, easing: 'ease-out' }); }
+    if (picks[g.id]) pkWas.set(g.id, r);
+  }
 }
 function makePick(gid, tid) {
   const g = S.games.find(x => x.id === gid);
@@ -4368,6 +4440,7 @@ function makePick(gid, tid) {
   if (picks[gid]?.pick === tid) delete picks[gid];
   else picks[gid] = { pick: tid, date: S.date, t: g.date };
   savePicks(); renderPicks();
+  if (picks[gid]) springIn($(`[data-pick="${gid}:${tid}"]`));
 }
 // settle older picks quietly (one scoreboard per past day)
 async function settleOldPicks() {
