@@ -69,10 +69,6 @@ async function ensureCmpDefaults() {
 async function renderCompare() {
   const body = $('#cmpBody');
   body.innerHTML = `<div class="cmp-grid"><div class="sk" style="height:260px;border-radius:20px"></div><div class="sk" style="height:260px;border-radius:20px"></div></div><div class="sk" style="height:420px;margin-top:16px"></div>`;
-  if (fresh && canMove()) {
-    $$('.cmp-card', body).forEach((c, n) => c.animate([{ opacity: 0, transform: `translateX(${n ? 60 : -60}px)` }, { opacity: 1, transform: 'none' }], { duration: 560, easing: 'cubic-bezier(.2,.9,.25,1)', fill: 'backwards' }));
-    countUp($$('.cmp-row .l, .cmp-row .r', body));
-  }
   try { await ensureCmpDefaults(); } catch (e) {}
   if (!S.cmp[0] || !S.cmp[1]) { body.innerHTML = `<div class="empty"><b>Pick two players</b>Search for a player in each box above.</div>`; return; }
   lsSet(lsKey('fc-cmp'), JSON.stringify(S.cmp));
@@ -113,6 +109,10 @@ async function renderCompare() {
       ${S.cmpSplit === 'season' && (A.seasonOf || B.seasonOf) ? `<p class="odds-note">${[A, B].filter(P => P.seasonOf).map(P => `${esc(P.name)} hasn't played yet this season, so ${HIS === 'her' ? 'her' : 'his'} ${esc(P.seasonOf)} numbers are shown.`).join(' ')}</p>` : ''}
       ${missing ? `<p class="odds-note">${!sa && !sb ? 'Neither player has' : `${esc((!sa ? A : B).name)} hasn't`} played ${S.cmpSplit === 'season' ? 'this season' : 'yet'}, so some numbers are missing.</p>` : ''}
     </div>`;
+  if (fresh && canMove()) {
+    $$('.cmp-card', body).forEach((c, n) => c.animate([{ opacity: 0, transform: `translateX(${n ? 60 : -60}px)` }, { opacity: 1, transform: 'none' }], { duration: 560, easing: 'cubic-bezier(.2,.9,.25,1)', fill: 'backwards' }));
+    countUp($$('.cmp-row .l, .cmp-row .r', body));
+  }
   S.cmpShown = { A, B, sa, sb, winsA, winsB, stats: STATS, adv: ADV };
   requestAnimationFrame(() => requestAnimationFrame(() => $$('#cmpBody [data-w]').forEach(i => i.style.width = i.dataset.w + '%')));
 }
