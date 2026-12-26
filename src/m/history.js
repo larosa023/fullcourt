@@ -115,6 +115,14 @@ async function histDay(pane) {
     ${close.length ? `<section class="hy-sec"><h3>Down to the wire</h3><div class="hy-gl">${close.map(g => `<div class="hy-gy"><span>${g.ymd.slice(0, 4)}</span>${gRow(g)}</div>`).join('')}</div></section>` : ''}
     <section class="hy-sec"><h3>Every year on ${esc(dayName)}</h3>${years.map((y, i) => lists[i].length ? `<details class="hy-yr"${i < 2 ? ' open' : ''}><summary><b>${y}</b><span>${lists[i].length} game${lists[i].length === 1 ? '' : 's'}</span></summary><div class="hy-gl">${lists[i].map(gRow).join('')}</div></details>` : '').join('') || '<p class="hy-note">No games on this date in the years we have. Try another day.</p>'}</section>
     <p class="hy-src">Games and box scores from ESPN. Tap any game for its box score.</p>`);
+  hyTurn([...pane.children].filter(el => !el.classList.contains('hy-dctl')));
+}
+// History turns its pages: step to another day or season and what's there slides in from that side (on first open it
+// rises in), one block after another
+function hyTurn(els) {
+  const dir = HS.dir || 0; HS.dir = 0;
+  if (!canMove()) return;
+  els.slice(0, 8).forEach((el, n) => el.animate([{ opacity: 0, transform: dir ? `translateX(${dir * 40}px)` : 'translateY(18px)' }, { opacity: 1, transform: 'none' }], { duration: 440, delay: n * 70, easing: 'cubic-bezier(.2,.9,.25,1)', fill: 'backwards' }));
 }
 
 /* ---------- Seasons ---------- */
@@ -139,6 +147,7 @@ async function histSeasons(pane) {
     <div id="hsSeasonBody">${y >= (HW ? 2003 : 2002) ? '<div class="sk" style="height:320px;border-radius:16px"></div>' : `<p class="hy-note">Standings and stat leaders here go back to ${HW ? '2003' : '2001-02'}. Champions and MVPs go back to the start.</p>`}</div>
     <section class="hy-sec"><h3>Most titles</h3><div class="hy-titles">${top.map(([t, n]) => { const a = nickAbbr(t); return `<div style="--tc:${hColor(a) || '#C9A227'}">${a ? logo(a, 64, 'lg') : ''}<b>${n}</b><span>${esc(t)}</span></div>`; }).join('')}</div></section>
     <details class="hy-yr"><summary><b>Every champion</b><span>${ch.length} seasons</span></summary><div class="box-wrap"><table class="box hy-tbl hy-ctbl"><thead><tr><th>Season</th><th>Champion</th><th>Runner-up</th><th>Finals MVP</th><th>MVP</th></tr></thead><tbody>${ch.map(x => { const mv = H.mvp.find(z => z.y === x.y); return `<tr data-hseasongo="${x.y}"${x.y === y ? ' class="cur"' : ''}><td>${esc(label(x.y))}</td><td><span class="hy-tm">${nickAbbr(x.champ) ? logo(nickAbbr(x.champ), 40) : ''}<b>${esc(x.champ)}</b></span></td><td>${esc(x.runner)}</td><td>${esc(x.fmvp || '')}</td><td>${esc(mv?.name || '')}</td></tr>`; }).join('')}</tbody></table></div></details>`;
+  hyTurn($$('.hy-champ', pane));
   if (y < 2002) return;
   const sq = `&season=${y}&seasontype=2`;
   const cats = [['offensive.avgPoints', 'Points', 'offensive', 'avgPoints'], ['general.avgRebounds', 'Rebounds', 'general', 'avgRebounds'], ['offensive.avgAssists', 'Assists', 'offensive', 'avgAssists'], ['defensive.avgSteals', 'Steals', 'defensive', 'avgSteals'], ['defensive.avgBlocks', 'Blocks', 'defensive', 'avgBlocks']];
@@ -257,8 +266,8 @@ async function openLegend({ br, espn }) {
 function wireHistory(root) {
   root.addEventListener('click', e => {
     const t = e.target.closest('[data-htab]'); if (t) { HS.tab = t.dataset.htab; try { localStorage.setItem('fc-histtab', HS.tab); } catch (e2) {} renderHistory(); return; }
-    const ds = e.target.closest('[data-hdstep]'); if (ds) { const base = HS.shown || HS.day || S.today.slice(4), d = new Date(Date.UTC(2024, +base.slice(0, 2) - 1, +base.slice(2) + +ds.dataset.hdstep)); HS.day = ds.dataset.hdstep === '0' ? null : `${String(d.getUTCMonth() + 1).padStart(2, '0')}${String(d.getUTCDate()).padStart(2, '0')}`; renderHistory(); return; }
-    const ss = e.target.closest('[data-hsstep]'); if (ss) { HS.season = Math.max(+ss.dataset.min, Math.min(+ss.dataset.max, HS.season + +ss.dataset.hsstep)); renderHistory(); return; }
+    const ds = e.target.closest('[data-hdstep]'); if (ds) { HS.dir = +ds.dataset.hdstep; const base = HS.shown || HS.day || S.today.slice(4), d = new Date(Date.UTC(2024, +base.slice(0, 2) - 1, +base.slice(2) + +ds.dataset.hdstep)); HS.day = ds.dataset.hdstep === '0' ? null : `${String(d.getUTCMonth() + 1).padStart(2, '0')}${String(d.getUTCDate()).padStart(2, '0')}`; renderHistory(); return; }
+    const ss = e.target.closest('[data-hsstep]'); if (ss) { HS.dir = +ss.dataset.hsstep; HS.season = Math.max(+ss.dataset.min, Math.min(+ss.dataset.max, HS.season + +ss.dataset.hsstep)); renderHistory(); return; }
     const so = e.target.closest('[data-hsort]'); if (so) { HS.sort = so.dataset.hsort; renderHistory(); return; }
     if (e.target.closest('[data-hretry]')) { histP = null; renderHistory(); return; }
     const r = e.target.closest('[data-hrec]'); if (r) { HS.rec = r.dataset.hrec; renderHistory(); return; }

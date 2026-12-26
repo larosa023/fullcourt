@@ -6,6 +6,8 @@ const UPDATES = [
     ['Compare face-off', 'Pick two players and they slide in from opposite sides, with their numbers counting up.'],
     ['Scores move everywhere', 'Scores in the ticker flip when they change, and in a game\'s quarter-by-quarter table the quarter that just changed glows.'],
     ['Today arrives', 'Open Today and its sections come in one after another.'],
+    ['Mock draft deals', 'Run the lottery or change a pick, and every pick that moves is dealt in like a card.'],
+    ['History turns the page', 'Step to another day or season in History and it slides in from that side.'],
   ] },
   { id: '2026-12-26a', date: 'Dec 26', items: [
     ['Top scorers race', 'During live games, a player\'s number on the Scores strip flips over when it goes up, and the cards slide past each other into their new order.'],

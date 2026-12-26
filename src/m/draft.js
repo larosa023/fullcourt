@@ -198,6 +198,8 @@ async function renderDraft() {
     </div>`;
   };
   const board = L.prospects.filter(p => (DS.pos === 'all' || String(p.pos).includes(DS.pos)) && (!DS.q || p.name.toLowerCase().includes(DS.q.toLowerCase()) || String(p.school).toLowerCase().includes(DS.q.toLowerCase())));
+  // picks that changed (a lottery run, or a pick you swapped and the ones after it re-flowing) are dealt in like cards
+  const dealKey = `${lg}|${round}`, dealt = DS.dealKey === dealKey ? $$('.dr-list > *', root).map(r => r.textContent) : null; DS.dealKey = dealKey;
   root.innerHTML = `${draftModes()}<div class="dr-wrap">
     <div class="dr-head">
       <div class="seg dr-lg"><span class="knob"></span><button data-lg="nba" aria-pressed="${lg === 'nba'}">NBA</button><button data-lg="wnba" aria-pressed="${lg === 'wnba'}">WNBA</button></div>
@@ -223,6 +225,7 @@ async function renderDraft() {
         <ol class="dr-bl">${board.map(p => { const pk = pickOf[p.id]; return `<li><button class="dr-bi${pk ? ' gone' : ''}" data-dpro="${esc(p.id)}"><span class="dr-rk">${p.rk}</span>${dFace(lg, p, 'dr-bf', 80)}<span class="dr-bn"><b>${esc(p.name)}</b><small>${esc([p.pos, p.school].filter(Boolean).join(' · '))}</small></span>${pk ? `<em>#${pk.pick} ${esc(pk.team)}</em>` : ''}</button></li>`; }).join('') || '<li class="hy-note">No prospects match.</li>'}</ol>
       </aside>
     </div></div>`;
+  if (dealt && canMove()) { let n = 0; $$('.dr-list > *', root).forEach((r, i) => { if (dealt[i] != null && dealt[i] !== r.textContent && n < 30) r.animate([{ opacity: 0, transform: 'perspective(700px) rotateY(75deg) translateX(30px)' }, { opacity: 1, transform: 'none' }], { duration: 480, delay: n++ * 45, easing: 'cubic-bezier(.2,.9,.25,1)', fill: 'backwards' }); }); }
   requestAnimationFrame(() => placeKnobs($$('.seg', root)));
 }
 
