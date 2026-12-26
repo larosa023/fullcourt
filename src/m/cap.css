@@ -91,7 +91,7 @@
 .cp-bar { position: relative; height: 12px; border-radius: 99px; margin: 26px 0 24px; }
 .cp-lrow .cp-bar { margin: 6px 0 2px; height: 10px; }
 .cp-z { position: absolute; top: 0; bottom: 0; text-decoration: none; overflow: hidden; --zc: var(--win); background: color-mix(in oklab, var(--zc) 16%, var(--surface-2)); }
-.cp-z u { position: absolute; left: 0; top: 0; bottom: 0; background: var(--zc); transition: width .35s; }
+.cp-z u { transform-origin: left; position: absolute; left: 0; top: 0; bottom: 0; background: var(--zc); transition: width .35s; }
 .cp-z.room { border-radius: 99px 0 0 99px; } .cp-z.over { --zc: #4f8ef7; } .cp-z.tax { --zc: #d9a400; } .cp-z.a1 { --zc: #ef7d2c; } .cp-z.a2 { --zc: var(--loss); border-radius: 0 99px 99px 0; }
 .cp-z + .cp-z { border-left: 2px solid var(--surface); }
 .cp-end { position: absolute; z-index: 2; top: -4px; bottom: -4px; width: 4px; margin-left: -2px; border-radius: 3px; background: var(--ink); box-shadow: 0 0 0 2px var(--surface); }

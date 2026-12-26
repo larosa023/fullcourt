@@ -228,12 +228,45 @@ function shotsIn(pane, key) {
 function countUp(els) {
   if (!canMove()) return;
   for (const el of els) {
-    const to = el.textContent, n = parseFloat(to); if (!/^\d+(\.\d+)?$/.test(to.trim()) || !(n > 0)) continue;
+    const tn = [...el.childNodes].find(x => x.nodeType === 3 && x.textContent.trim()); if (!tn) continue; // the number, not a unit beside it
+    const to = tn.textContent, n = parseFloat(to); if (!/^\d+(\.\d+)?$/.test(to.trim()) || !(n > 0)) continue;
     const dp = (to.split('.')[1] || '').length, t0 = performance.now() + 120;
-    el.textContent = (0).toFixed(dp);
-    const step = t => { if (el.textContent === to) return; const p = Math.max(0, Math.min(1, (t - t0) / 900)); el.textContent = p < 1 ? (n * (1 - (1 - p) ** 3)).toFixed(dp) : to; if (p < 1) requestAnimationFrame(step); };
+    tn.textContent = (0).toFixed(dp);
+    const step = t => { if (tn.textContent === to) return; const p = Math.max(0, Math.min(1, (t - t0) / 900)); tn.textContent = p < 1 ? (n * (1 - (1 - p) ** 3)).toFixed(dp) : to; if (p < 1) requestAnimationFrame(step); };
     requestAnimationFrame(step);
   }
+}
+// timeouts and the bonus, before and after a refresh: a timeout that just got used pops out of its dot, and "Bonus"
+// stamps on when a team reaches it
+const sitSnap = root => $$('.sit', root).map(s => [$$('.tos i.u', s).length, !!$('.bonus', s)]);
+function sitPop(root, snap) {
+  if (!snap?.length || !canMove()) return;
+  $$('.sit', root).forEach((s, i) => {
+    const o = snap[i]; if (!o) return;
+    const used = $$('.tos i.u', s), k = used.length - o[0];
+    if (k > 0 && k <= 2) used.slice(0, k).forEach(d => d.animate([{ transform: 'scale(2.4)', background: 'var(--accent)' }, { transform: 'scale(2.4)', background: 'var(--accent)', offset: .25 }, { transform: 'none' }], { duration: 900, easing: 'cubic-bezier(.3,.9,.3,1)' }));
+    const b = $('.bonus', s); if (b && !o[1]) b.animate([{ opacity: 0, transform: 'scale(2) rotate(-10deg)' }, { opacity: 1, transform: 'scale(.9) rotate(2deg)', offset: .55 }, { transform: 'none' }], { duration: 560, easing: 'ease-out' });
+  });
+}
+// a live box score: the numbers that just changed glow for a moment (rows are matched by player, so a sort or a
+// switch of team never lights anything up)
+const boxSnap = root => { const m = new Map(); $$('tr[data-player]', root).forEach(r => [...r.cells].forEach((c, i) => { if (i) m.set(r.dataset.player + ':' + i, c.textContent); })); return m; };
+function boxGlow(root, was) {
+  if (!was?.size || !canMove()) return;
+  const hit = [];
+  $$('tr[data-player]', root).forEach(r => [...r.cells].forEach((c, i) => { const k = r.dataset.player + ':' + i; if (i && was.has(k) && was.get(k) !== c.textContent) hit.push(c); }));
+  if (hit.length > 40) return;
+  hit.forEach(c => c.animate([{ background: 'color-mix(in oklab, var(--accent) 32%, transparent)', color: 'var(--accent)' }, { background: 'color-mix(in oklab, var(--accent) 32%, transparent)', color: 'var(--accent)', offset: .3 }, {}], { duration: 1800, easing: 'ease-out' }));
+}
+// cards that rise into place the first time they're scrolled to; ones that come into view together arrive one after another
+let riseIO = null;
+function riseIn(els) {
+  if (!els.length || !canMove() || !('IntersectionObserver' in window)) return;
+  riseIO ||= new IntersectionObserver(es => {
+    let n = 0;
+    for (const e of es) { if (!e.isIntersecting || !e.target._rise) continue; riseIO.unobserve(e.target); const a = e.target._rise; e.target._rise = null; a.effect.updateTiming({ delay: Math.min(n++, 6) * 70 }); a.play(); }
+  }, { rootMargin: '0px 0px -6% 0px' });
+  for (const el of els) { const a = el.animate([{ opacity: 0, transform: 'translateY(26px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.2,.9,.25,1)', fill: 'backwards' }); a.pause(); el._rise = a; riseIO.observe(el); }
 }
 // a quick press-and-spring on something you just tapped (a Pick'em pick)
 function springIn(el) { if (el && canMove()) el.animate([{ transform: 'scale(1)' }, { transform: 'scale(.9)', offset: .25 }, { transform: 'scale(1.06)', offset: .6 }, { transform: 'none' }], { duration: 460, easing: 'ease-out' }); }
@@ -1173,7 +1206,9 @@ function renderGames(animate) {
   } else {
     const gb = $('#games');
     if (animate) { if (dayDir && canMove()) gb.dataset.slide = dayDir > 0 ? 'next' : 'prev'; else delete gb.dataset.slide; dayDir = 0; }
+    const sits = animate ? null : new Map($$('.game[data-game]', gb).map(c => [c.dataset.game, sitSnap(c)]));
     patchList(gb, list.map((g, i) => [g.id, gameCard(g, i)]), animate);
+    if (sits) for (const c of $$('.game[data-game]', gb)) sitPop(c, sits.get(c.dataset.game));
     gameMoments(list);
   }
   renderPerformers(animate);
@@ -1244,13 +1279,22 @@ function renderPerformers(animate) {
   $('#perfCats').innerHTML = PERF_CATS.map(c => `<button class="count${c === C ? ' filter-on' : ''}" data-perfcat="${c[0]}" aria-pressed="${c === C}" title="${c[2]}"${!c[4] && !anyPlayed ? ' disabled' : ''}>${c[1]}</button>`).join('');
   const box = $('#perf');
   if (!items.length) { box._pl = null; box.innerHTML = loading ? Array.from({ length: 6 }, () => '<div class="pcard sk" aria-hidden="true"></div>').join('') : `<p class="perf-none">No ${C[2].toLowerCase()} yet.</p>`; return; }
+  // on a refresh, a number that went up flips over and the cards slide past each other to their new places
+  const before = !animate && canMove() && box.offsetParent ? new Map($$('.pcard[data-k]', box).map(c => [c.dataset.k, [c.getBoundingClientRect(), $('.pvn', c)?.textContent]])) : null;
   patchList(box, items.map((p, i) => {
     rememberPlayer(p.a, p.side.id);
-    return [`${C[0]}|${p.a.id}|${p.g.id}`, `<button class="pcard" style="--i:${i};--tc:${teamColor(p.side.id)}" data-player="${p.a.id}">
-      <div class="ph">${face(p.a.id, p.a.displayName, 'face', 300)}${logo(p.side.abbr, 44)}<span class="pv">${esc(p.dv)}<small>${anyPlayed ? C[1] : C[5]}</small></span></div>
+    const k = `${C[0]}|${p.a.id}|${p.g.id}`;
+    return [k, `<button class="pcard" style="--i:${i};--tc:${teamColor(p.side.id)}" data-player="${p.a.id}" data-k="${esc(k)}">
+      <div class="ph">${face(p.a.id, p.a.displayName, 'face', 300)}${logo(p.side.abbr, 44)}<span class="pv"><span class="pvn">${esc(p.dv)}</span><small>${anyPlayed ? C[1] : C[5]}</small></span></div>
       <div class="pi"><b>${esc(p.a.displayName)}</b><span>${esc(p.side.abbr)} ${p.side === p.g.home ? 'vs' : '@'} ${esc(p.opp.abbr)}</span><span class="ex">${esc(p.extra || (p.side.rec ? `${p.side.rec} record` : ''))}&nbsp;</span></div>
     </button>`];
   }), animate);
+  if (before?.size) for (const c of $$('.pcard[data-k]', box)) {
+    const b = before.get(c.dataset.k); if (!b) continue;
+    const r = c.getBoundingClientRect(), dx = b[0].left - r.left, dy = b[0].top - r.top;
+    if (Math.abs(dx) > 2 || Math.abs(dy) > 2) { c.style.zIndex = dx > 0 || dy > 0 ? 2 : 1; c.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 650, easing: 'cubic-bezier(.3,.9,.25,1)' }).onfinish = () => { c.style.zIndex = ''; }; }
+    const v = $('.pvn', c); if (v && b[1] != null && parseFloat(v.textContent) > parseFloat(b[1])) flipScore(v, b[1]);
+  }
   dragScroll(box);
 }
 
@@ -1521,6 +1565,7 @@ async function loadLeaders(opts = {}) {
       </button>`).join('')}</div>
   </div>`;
   requestAnimationFrame(() => requestAnimationFrame(() => $$('.lrow .bar i', body).forEach(i => i.style.width = i.dataset.w + '%')));
+  if (!silent) countUp([$('.hero-card .big', body), ...$$('.lrow .v', body)].filter(Boolean)); // the numbers run up with their bars
   leadStamp();
   if (keepY != null) window.scrollTo(0, keepY);
 }
@@ -1808,10 +1853,11 @@ async function openGame(id, opts = {}) {
     const lay = !first && fresh && $('.g-layout', sheet.body);
     if (lay) { // a live update: change only what moved (the tab's own content is drawn below, a playing clip is left alone)
       const t = document.createElement('template'); t.innerHTML = html;
-      const old = $$('.gh-score > .score', lay).map(x => x.textContent);
+      const old = $$('.gh-score > .score', lay).map(x => x.textContent), ss = sitSnap($('.gh', lay) || lay);
       morphDom(lay, t.content.firstElementChild, (x, y) => x.id === 'gpane' || (x.classList?.contains('clips') && x.dataset.clips === y.dataset?.clips));
       const sc = $$('.gh-score > .score', lay); if (sc.length === old.length) sc.forEach((x, i) => flipScore(x, old[i]));
       if (sheet.was === 'in' && g.state === 'post') finalGlow($('.gh', lay));
+      sitPop($('.gh', lay) || lay, ss);
     } else if (fresh) sheet.body.innerHTML = html;
     if (fresh) $$('.g-layout .wp, .g-layout .flow', sheet.body).forEach(drawIn);
     { const h2 = fresh && $('[data-h2h]', sheet.body); if (h2 && !S.h2hHTML?.[h2.dataset.h2h]) lazy('h2h').then(m => m.fillH2H(h2)).catch(() => {}); }
@@ -1840,7 +1886,7 @@ async function openGame(id, opts = {}) {
       };
       if (tab === 'court' || tab === 'rot' || tab === 'ast') pane._h = null;
       if (tab !== 'shots') pane._shots = null; // opening the Shots tab again plays the landing again
-      if (tab === 'box') put(boxScore(d, sides, boxSide, boxSort));
+      if (tab === 'box') { const was = live && pane._tabWas === 'box' ? boxSnap(pane) : null; put(boxScore(d, sides, boxSide, boxSort)); boxGlow(pane, was); }
       if (tab === 'box' && focusPid) { const row = $(`tr[data-player="${focusPid}"]`, pane); if (row) { row.classList.add('focus'); if (!focusDone) { focusDone = true; requestAnimationFrame(() => row.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' })); } } }
       if (tab === 'shots') { put(shotChart(d, sides, shotF)); shotsIn(pane, JSON.stringify(shotF) + id); }
       if (tab === 'court') { if (!pane.firstChild) pane.innerHTML = '<div class="sk" style="height:420px;border-radius:12px"></div>'; lazy('chalk').then(m => { if (pane.isConnected && tab === 'court') m.drawChalk(pane, d, sides, id, live); }).catch(() => { pane.innerHTML = '<div class="empty" style="border:0"><b>The court didn\'t load</b></div>'; }); }
@@ -3115,7 +3161,7 @@ function saveImage({ blob, name }) {
   toast('Image saved to your downloads');
 }
 
-const NEWS_LATEST = '2026-12-25b'; // must match the first entry in m/news.js
+const NEWS_LATEST = '2026-12-26a'; // must match the first entry in m/news.js
 const NEWS_KEY = 'fc-news-seen';
 function markNews() { $$('.news-dot').forEach(d => { d.hidden = lsGet(NEWS_KEY) === NEWS_LATEST; }); }
 

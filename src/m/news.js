@@ -1,6 +1,12 @@
 /* ---------------- what's new ---------------- */
 // newest first; bump the first entry's id when adding updates so the dot shows again
 const UPDATES = [
+  { id: '2026-12-26a', date: 'Dec 26', items: [
+    ['Top scorers race', 'During live games, a player\'s number on the Scores strip flips over when it goes up, and the cards slide past each other into their new order.'],
+    ['Timeouts and the bonus', 'When a team calls a timeout, its dot pops out. When a team reaches the bonus, the Bonus tag stamps on. Both on Scores and in the game.'],
+    ['Live box scores light up', 'In a live box score, the numbers that just changed glow for a moment, so you can see who scored.'],
+    ['More small touches', 'Leaders numbers count up with their bars. On the Capsheet, payroll fills its bar past the cap, the tax line and the aprons. Replay cards rise in as you scroll to them.'],
+  ] },
   { id: '2026-12-25b', date: 'Dec 25', items: [
     ['Shots land on the court', 'Open a game\'s Shots tab and every shot drops onto the court in the order it was taken. During a live game a new make lands with a ring around it.'],
     ['Charts that draw themselves', 'Win probability and Game flow draw their line left to right the first time you scroll to them, and the latest point pops at the end.'],

@@ -119,7 +119,8 @@ async function rpLoadMore(first = false) {
       days.forEach((day, i) => {
         const games = lists[i].filter(g => rpMatch(g) && rpHas(g)); if (!games.length) return;
         feed.insertAdjacentHTML('beforeend', `${rpDayHead(day)}<div class="rp-grid">${games.map(rpCard).join('')}</div>`);
-        games.forEach(g => { const c = feed.querySelector(`.rp-card[data-rpg="${g.id}"]`); if (c) c._g = g; });
+        const cards = games.map(g => { const c = feed.querySelector(`.rp-card[data-rpg="${g.id}"]`); if (c) c._g = g; return c; }).filter(Boolean);
+        riseIn(cards); // each card rises in the first time it's scrolled to
         RP.shown += games.length;
       });
       if (RP.date || RP.back > RP_MAX_BACK) RP.done = true;

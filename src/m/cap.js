@@ -78,6 +78,8 @@ async function renderCap(opts = {}) {
   const pane = $('#capPane'); if (!pane) return;
   if (CS.tab === 'trade') { pane.innerHTML = '<div class="sk" style="height:420px;border-radius:16px"></div>'; lazy('trade').then(m => m.renderTrade(pane, d, { money, capStatus, capBar, shortSeason })).catch(() => { pane.innerHTML = `<div class="empty"><b>The trade machine didn't load</b><button class="btn" data-capretry>Try again</button></div>`; }); return; }
   pane.innerHTML = CS.tab === 'players' ? capPlayers(d) : CS.team ? capTeam(d, CS.team) : capLeague(d);
+  // payroll fills its bar from the left, through the cap, the tax line and the aprons
+  if (CS.tab !== 'players' && canMove()) $$('.cp-bar', pane).forEach((b, j) => $$('.cp-z u', b).forEach((u, i) => u.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 380, delay: Math.min(j, 15) * 30 + i * 260, easing: i ? 'linear' : 'cubic-bezier(.4,0,1,1)', fill: 'backwards' })));
   wireDrag(pane);
 }
 const capFoot = d => `<p class="cp-src">Contracts from Basketball-Reference and ESPN, updated ${esc(new Date(d.updated).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }))} (every Monday). Cap lines are the NBA's ${esc(d.cap.season)} figures. Payroll counts dead money from waived players but not two-way contracts or cap holds.</p>`;
