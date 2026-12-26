@@ -546,6 +546,7 @@ const bdWait = n => bdOnScreen() ? null : new Promise(res => { const t = setInte
 async function poolRun(items, k, fn) { let i = 0; await Promise.all(Array.from({ length: Math.min(k, items.length) }, async () => { while (i < items.length) { const it = items[i++]; try { await fn(it); } catch (e) {} } })); }
 
 function bdTable(main, keepScroll, final, soft) {
+  const hitWas = soft && canMove() ? new Set($$('.bd-t tr[data-bdrow]', main).filter(r => $('.bd-flags i.live.hit', r)).map(r => r.dataset.bdrow)) : null;
   if (BD.mk !== 'all' && !mkSel().length) BD.mk = 'pts';
   const SEL = mkSel(), ALL = !SEL || SEL.length > 1; // ALL: show the Market column
   let list = (BD.all || []).filter(x => mkHas(x.k) && (BD.game === 'all' || x.gid === BD.game) && (!BD.q || nameKey(x.p.name).includes(nameKey(BD.q))));
@@ -657,7 +658,9 @@ function bdTable(main, keepScroll, final, soft) {
     if (soft && rows.length) html = html.replace('<tbody></tbody>', () => `<tbody>${rows.join('')}</tbody>`);
     main.innerHTML = html; const tb = $('.bd-t tbody', main); if (tb) keepRows(tb, rows);
   }
-  const w = sc && keepScroll ? $('.bd-wrap', main) : null; if (w) w.scrollLeft = sc; // (sc 0: nothing to restore, and asking would make the browser lay the table out on the spot)
+  const w = sc && keepScroll ? $('.bd-wrap', main) : null; if (w) w.scrollLeft = sc;
+  // a player's line that just got hit in a live game: its ✓ stamps on and the row flashes green
+  if (hitWas) for (const r of $$('.bd-t tr[data-bdrow]', main)) { const h = $('.bd-flags i.live.hit', r); if (!h || hitWas.has(r.dataset.bdrow)) continue; h.animate([{ opacity: 0, transform: 'scale(2.2) rotate(-12deg)' }, { opacity: 1, transform: 'scale(.9) rotate(3deg)', offset: .55 }, { transform: 'none' }], { duration: 600, easing: 'ease-out' }); r.animate([{ background: 'color-mix(in oklab, var(--win) 22%, transparent)' }, {}], { duration: 1800, easing: 'ease-out' }); } // (sc 0: nothing to restore, and asking would make the browser lay the table out on the spot)
   wireDrag(main);
   if (oldBody) return; // the filters above the table weren't touched
   placeKnob($('[data-bdsideseg]', main)); if ($('[data-bdopside]', main)) placeKnob($('[data-bdopside]', main));

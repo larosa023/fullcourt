@@ -13,7 +13,7 @@ async function openToday() {
       const html = await tdHTML();
       if (!sheet.alive) return;
       const box = $('.td', sheet.body);
-      if (!box) sheet.body.innerHTML = html;
+      if (!box) { sheet.body.innerHTML = html; if (canMove()) $$('.td-top, .td-sec', sheet.body).forEach((s, n) => s.animate([{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }], { duration: 460, delay: n * 80, easing: 'cubic-bezier(.2,.9,.25,1)', fill: 'backwards' })); }
       else { const t = document.createElement('div'); t.innerHTML = html; tdMorph(box, t.firstElementChild); }
     } catch (e) { if (sheet.alive && !$('.td', sheet.body)) sheet.body.innerHTML = '<div class="empty"><b>Today didn\'t load</b>Check your connection and try again.</div>'; }
     finally { busy = false; }

@@ -69,6 +69,10 @@ async function ensureCmpDefaults() {
 async function renderCompare() {
   const body = $('#cmpBody');
   body.innerHTML = `<div class="cmp-grid"><div class="sk" style="height:260px;border-radius:20px"></div><div class="sk" style="height:260px;border-radius:20px"></div></div><div class="sk" style="height:420px;margin-top:16px"></div>`;
+  if (fresh && canMove()) {
+    $$('.cmp-card', body).forEach((c, n) => c.animate([{ opacity: 0, transform: `translateX(${n ? 60 : -60}px)` }, { opacity: 1, transform: 'none' }], { duration: 560, easing: 'cubic-bezier(.2,.9,.25,1)', fill: 'backwards' }));
+    countUp($$('.cmp-row .l, .cmp-row .r', body));
+  }
   try { await ensureCmpDefaults(); } catch (e) {}
   if (!S.cmp[0] || !S.cmp[1]) { body.innerHTML = `<div class="empty"><b>Pick two players</b>Search for a player in each box above.</div>`; return; }
   lsSet(lsKey('fc-cmp'), JSON.stringify(S.cmp));
@@ -99,6 +103,7 @@ async function renderCompare() {
       <span class="r${bWin ? ' win' : ''}">${esc(vb ?? '–')}</span></div>`;
   }).join('');
   const missing = !sa || !sb;
+  const fresh = body._cmpKey !== `${A.id}|${B.id}`; body._cmpKey = `${A.id}|${B.id}`;
   body.innerHTML = `<div class="cmp-grid">${card(A, 'A')}${card(B, 'B')}</div>
     <div class="card cmp-card-stats">
       <div class="card-h"><h4>${S.cmpSplit === 'season' ? 'This season' : 'Career'} · ${ADV ? 'advanced' : 'per game'}</h4>${advBtn()}

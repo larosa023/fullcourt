@@ -1,6 +1,12 @@
 /* ---------------- what's new ---------------- */
 // newest first; bump the first entry's id when adding updates so the dot shows again
 const UPDATES = [
+  { id: '2026-12-26b', date: 'Dec 26', items: [
+    ['Bet Desk lines that hit', 'When a player\'s line gets hit during a live game, its check mark stamps on and the row flashes green.'],
+    ['Compare face-off', 'Pick two players and they slide in from opposite sides, with their numbers counting up.'],
+    ['Scores move everywhere', 'Scores in the ticker flip when they change, and in a game\'s quarter-by-quarter table the quarter that just changed glows.'],
+    ['Today arrives', 'Open Today and its sections come in one after another.'],
+  ] },
   { id: '2026-12-26a', date: 'Dec 26', items: [
     ['Top scorers race', 'During live games, a player\'s number on the Scores strip flips over when it goes up, and the cards slide past each other into their new order.'],
     ['Timeouts and the bonus', 'When a team calls a timeout, its dot pops out. When a team reaches the bonus, the Bonus tag stamps on. Both on Scores and in the game.'],

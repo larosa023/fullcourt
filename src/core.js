@@ -1873,11 +1873,13 @@ async function openGame(id, opts = {}) {
     const lay = !first && fresh && $('.g-layout', sheet.body);
     if (lay) { // a live update: change only what moved (the tab's own content is drawn below, a playing clip is left alone)
       const t = document.createElement('template'); t.innerHTML = html;
-      const old = $$('.gh-score > .score', lay).map(x => x.textContent), ss = sitSnap($('.gh', lay) || lay);
+      const old = $$('.gh-score > .score', lay).map(x => x.textContent), ss = sitSnap($('.gh', lay) || lay), lsWas = $$('table.ls td', lay).map(x => x.textContent);
       morphDom(lay, t.content.firstElementChild, (x, y) => x.id === 'gpane' || (x.classList?.contains('clips') && x.dataset.clips === y.dataset?.clips));
       const sc = $$('.gh-score > .score', lay); if (sc.length === old.length) sc.forEach((x, i) => flipScore(x, old[i]));
       if (sheet.was === 'in' && g.state === 'post') finalGlow($('.gh', lay));
       sitPop($('.gh', lay) || lay, ss);
+      // the quarter-by-quarter table: a quarter's score that just changed glows (scores hidden: nothing to compare)
+      const lsNow = $$('table.ls td', lay); if (canMove() && lsNow.length === lsWas.length) lsNow.forEach((x, i) => { if (x.textContent !== lsWas[i] && /\d/.test(x.textContent)) x.animate([{ background: 'color-mix(in oklab, var(--accent) 30%, transparent)', color: 'var(--accent)' }, { background: 'color-mix(in oklab, var(--accent) 30%, transparent)', color: 'var(--accent)', offset: .3 }, {}], { duration: 1600, easing: 'ease-out' }); });
     } else if (fresh) sheet.body.innerHTML = html;
     if (fresh) $$('.g-layout .wp, .g-layout .flow', sheet.body).forEach(drawIn);
     { const h2 = fresh && $('[data-h2h]', sheet.body); if (h2 && !S.h2hHTML?.[h2.dataset.h2h]) lazy('h2h').then(m => m.fillH2H(h2)).catch(() => {}); }
@@ -2559,7 +2561,10 @@ function renderTicker() {
   if (IS_C) { const top = list.filter(g => g.home.rank || g.away.rank || isFavGame(g)); list = (top.length ? top : list).slice(0, 30); }
   tr._stopGlide?.();
   const keep = tr.scrollLeft;
+  // a score that changed since the last refresh flips over in the ticker too
+  const tkWas = canMove() ? new Map($$('.tk[data-game]', tr).map(b => [b.dataset.game, $$('.tk-t b', b).map(x => x.textContent)])) : null;
   tr.innerHTML = `<span class="tk-group" id="tkA"><span class="tk-day">${S.date === S.today ? 'Tonight' : 'Today'}</span>${list.map(tickerItem).join('')}</span>`;
+  if (tkWas?.size) for (const b of $$('.tk[data-game]', tr)) { const o = tkWas.get(b.dataset.game); if (o) $$('.tk-t b', b).forEach((x, i) => { if (o[i] != null && o[i] !== '–' && x.textContent !== '–' && o[i] !== x.textContent) flipScore(x, o[i]); }); }
   const a = $('#tkA');
   if (a.offsetWidth > tr.clientWidth) {
     tr.insertAdjacentHTML('beforeend', `<span class="tk-group" aria-hidden="true" inert>${a.innerHTML}</span>`);
@@ -3181,7 +3186,7 @@ function saveImage({ blob, name }) {
   toast('Image saved to your downloads');
 }
 
-const NEWS_LATEST = '2026-12-26a'; // must match the first entry in m/news.js
+const NEWS_LATEST = '2026-12-26b'; // must match the first entry in m/news.js
 const NEWS_KEY = 'fc-news-seen';
 function markNews() { $$('.news-dot').forEach(d => { d.hidden = lsGet(NEWS_KEY) === NEWS_LATEST; }); }
 
