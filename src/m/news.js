@@ -5,6 +5,8 @@ const UPDATES = [
     ['Top scorers race', 'During live games, a player\'s number on the Scores strip flips over when it goes up, and the cards slide past each other into their new order.'],
     ['Timeouts and the bonus', 'When a team calls a timeout, its dot pops out. When a team reaches the bonus, the Bonus tag stamps on. Both on Scores and in the game.'],
     ['Live box scores light up', 'In a live box score, the numbers that just changed glow for a moment, so you can see who scored.'],
+    ['Your team wins', 'When your team wins a game you\'re watching on Scores, confetti in its colours falls from the card.'],
+    ['Standings arrive', 'Open the standings, or switch conference, and the teams come in top to bottom. A team on a winning streak of 5 or more has its streak light up.'],
     ['More small touches', 'Leaders numbers count up with their bars. On the Capsheet, payroll fills its bar past the cap, the tax line and the aprons. Replay cards rise in as you scroll to them.'],
   ] },
   { id: '2026-12-25b', date: 'Dec 25', items: [

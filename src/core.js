@@ -268,6 +268,17 @@ function riseIn(els) {
   }, { rootMargin: '0px 0px -6% 0px' });
   for (const el of els) { const a = el.animate([{ opacity: 0, transform: 'translateY(26px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.2,.9,.25,1)', fill: 'backwards' }); a.pause(); el._rise = a; riseIO.observe(el); }
 }
+// your team wins: a burst of confetti in its colours (and the accent) falls from its card, once
+function confetti(card, colors) {
+  if (!card || !canMove()) return;
+  const r = card.getBoundingClientRect(), z = pageZoom(), cs = [...colors, 'var(--accent)'];
+  for (let i = 0; i < 26; i++) {
+    const p = document.createElement('i'), x = r.left + r.width * (.15 + Math.random() * .7), y = r.top + r.height * .3;
+    p.className = 'spark conf'; p.style.background = cs[i % cs.length]; p.style.left = x / z + 'px'; p.style.top = y / z + 'px'; document.body.append(p);
+    const dx = (Math.random() - .5) * 220, up = -60 - Math.random() * 90, fall = 160 + Math.random() * 120, rot = (Math.random() - .5) * 900;
+    p.animate([{ transform: 'translate(-50%,-50%) rotate(0)', opacity: 1 }, { transform: `translate(calc(-50% + ${dx * .6}px), calc(-50% + ${up}px)) rotate(${rot / 2}deg)`, opacity: 1, offset: .3 }, { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${fall}px)) rotate(${rot}deg)`, opacity: 0 }], { duration: 1500 + Math.random() * 500, delay: Math.random() * 120, easing: 'cubic-bezier(.2,.6,.4,1)', fill: 'both' }).onfinish = () => p.remove();
+  }
+}
 // a quick press-and-spring on something you just tapped (a Pick'em pick)
 function springIn(el) { if (el && canMove()) el.animate([{ transform: 'scale(1)' }, { transform: 'scale(.9)', offset: .25 }, { transform: 'scale(1.06)', offset: .6 }, { transform: 'none' }], { duration: 460, easing: 'ease-out' }); }
 // what each game looked like last time it was drawn, so a refresh knows what just happened
@@ -283,7 +294,7 @@ function gameMoments(list) {
     const sc = $$('.score', card);
     if (was.a !== now.a) flipScore(sc[0], was.a);
     if (was.h !== now.h) flipScore(sc[1], was.h);
-    if (was.st === 'in' && now.st === 'post') finalGlow(card);
+    if (was.st === 'in' && now.st === 'post') { finalGlow(card); const w = g.home.winner ? g.home : g.away.winner ? g.away : null; if (favId && w && String(w.id) === String(favId)) confetti(card, [teamColor(w.id)]); }
     else if (was.fav && now.fav && was.fav !== now.fav) wpt.animate([{ color: 'var(--accent)' }, { color: 'var(--accent)', offset: .5 }, {}], { duration: 1400, easing: 'ease-out' });
   }
 }
@@ -1394,6 +1405,7 @@ function renderStandings() {
   if (IS_C) { lazy('college').then(m => m.renderStandings()).catch(() => {}); return; }
   const wrap = $('#stdWrap');
   if (S.stdConf !== 3) wrap._rounds = '';
+  if (S.stdConf >= 3) wrap._stdView = ''; // back from the bracket, cup or odds: the table arrives again
   if (!S.standings) {
     wrap.innerHTML = `<div style="padding:14px;display:grid;gap:8px">${Array.from({ length: 10 }, () => '<div class="sk" style="height:34px;border-radius:8px"></div>').join('')}</div>`;
     loadStandings().catch(() => { wrap.innerHTML = `<div class="empty" style="border:0"><b>Standings didn't load</b>The feed may be busy.<br><button class="btn" data-retry="standings">Try again</button></div>`; });
@@ -1435,6 +1447,14 @@ function renderStandings() {
       </tr>`;
     }).join('')}</tbody></table>`;
   slid();
+  // a new view (first open, or another conference): the rows arrive top to bottom, and a team on a 5+ game
+  // winning streak has its streak flare up
+  const view = String(S.stdConf);
+  if (wrap._stdView !== view && canMove()) {
+    $$('.std tr[data-team]', wrap).forEach((r, i) => r.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: Math.min(i, 20) * 22, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
+    $$('.std td.strk-w', wrap).forEach(td => { if ((parseInt(td.textContent.slice(1), 10) || 0) >= 5) td.animate([{ textShadow: '0 0 0 transparent' }, { textShadow: '0 0 12px var(--win)', color: 'var(--win)', offset: .35 }, { textShadow: '0 0 0 transparent', offset: .6 }, { textShadow: '0 0 10px var(--win)', offset: .8 }, { textShadow: '0 0 0 transparent' }], { duration: 1600, delay: 500, easing: 'ease-in-out' }); });
+  }
+  wrap._stdView = view;
   dragScroll(wrap);
   requestAnimationFrame(() => requestAnimationFrame(() => $$('.diffbar i', wrap).forEach(i => i.style.width = i.dataset.w + 'px')));
 }
