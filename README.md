@@ -1,5 +1,11 @@
 # Fullcourt
 
+<p align="center">
+  <img src="docs/trailer.gif" width="300" alt="Fullcourt on a phone: scores, a game's win probability and shot chart, the menu, standings, Compare and Capsheet">
+  <br>
+  <sub>A quick look at Fullcourt on a phone · <a href="docs/trailer.mp4">watch as video</a></sub>
+</p>
+
 ### ▶ **[Open Fullcourt → nbafullcourty.netlify.app](https://nbafullcourty.netlify.app)**
 
 ## Where to open it
