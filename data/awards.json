@@ -1,19 +1,17 @@
 {
   "season": "2026-27",
-  "updated": "2026-12-21",
+  "updated": "2026-12-28",
   "note": "Media rankings gathered from sportsbook odds, prediction markets and the NBA.com Kia MVP and Rookie ladders. Odds and market prices become an implied chance; ladder ranks become a share of the vote. Each source counts the same.",
   "races": {
     "mvp": [
-      { "name": "Kia MVP Ladder", "via": "NBA.com", "url": "https://www.nba.com/news/kia-mvp-ladder-dec-18-2026", "date": "2026-12-18", "kind": "points",
-        "list": [["Victor Wembanyama", 15], ["Luka Doncic", 14], ["Giannis Antetokounmpo", 13], ["Jayson Tatum", 12], ["Alperen Sengun", 11], ["Cooper Flagg", 10], ["Nikola Jokic", 9], ["Stephen Curry", 8], ["Scottie Barnes", 7], ["Shai Gilgeous-Alexander", 6], ["Deni Avdija", 5], ["Karl-Anthony Towns", 4], ["Jamal Murray", 3], ["Anthony Davis", 2], ["Franz Wagner", 1]] },
+      { "name": "Kia MVP Ladder", "via": "NBA.com", "url": "https://www.nba.com/news/kia-mvp-ladder-dec-24-2026", "date": "2026-12-24", "kind": "points",
+        "list": [["Victor Wembanyama", 15], ["Luka Doncic", 14], ["Giannis Antetokounmpo", 13], ["Jayson Tatum", 12], ["Cooper Flagg", 11], ["Alperen Sengun", 10], ["Nikola Jokic", 9], ["Stephen Curry", 8], ["Shai Gilgeous-Alexander", 7], ["Scottie Barnes", 6], ["Karl-Anthony Towns", 5], ["Jamal Murray", 4], ["Deni Avdija", 3], ["Austin Reaves", 2], ["Devin Booker", 1]] },
       { "name": "DraftKings odds", "via": "VegasInsider", "url": "https://www.vegasinsider.com/nba/odds/mvp/", "date": "2026-12-19", "kind": "odds",
         "list": [["Victor Wembanyama", -270], ["Luka Doncic", 240], ["Giannis Antetokounmpo", 2200], ["Jayson Tatum", 3500], ["Shai Gilgeous-Alexander", 7000], ["Nikola Jokic", 8000], ["Cooper Flagg", 10000]] },
       { "name": "FanDuel odds", "via": "VegasInsider", "url": "https://www.vegasinsider.com/nba/odds/mvp/", "date": "2026-12-19", "kind": "odds",
         "list": [["Victor Wembanyama", -300], ["Luka Doncic", 250], ["Giannis Antetokounmpo", 2000], ["Jayson Tatum", 4000], ["Shai Gilgeous-Alexander", 7500], ["Nikola Jokic", 10000], ["Cooper Flagg", 50000]] },
-      { "name": "Sportsbook odds", "via": "Sportsbook Review", "url": "https://www.sportsbookreview.com/picks/nba/basketball-mvp/", "date": "2026-12-15", "kind": "odds",
-        "list": [["Victor Wembanyama", -275], ["Luka Doncic", 300], ["Giannis Antetokounmpo", 3500], ["Jayson Tatum", 5000], ["Shai Gilgeous-Alexander", 5000]] },
-      { "name": "Kalshi market", "via": "Wise Guy Team", "url": "https://wiseguyteam.com/nba-awards-odds", "date": "2026-12-21", "kind": "odds",
-        "list": [["Victor Wembanyama", -245], ["Luka Doncic", 355], ["Giannis Antetokounmpo", 2400], ["Cooper Flagg", 4900], ["Jayson Tatum", 4900]] }
+      { "name": "Kalshi market", "via": "Wise Guy Team", "url": "https://wiseguyteam.com/nba-mvp-odds", "date": "2026-12-27", "kind": "odds",
+        "list": [["Victor Wembanyama", -223], ["Luka Doncic", 525], ["Cooper Flagg", 1329], ["Giannis Antetokounmpo", 3233], ["Jayson Tatum", 3233]] }
     ],
     "roy": [
       { "name": "Kia Rookie Ladder", "via": "NBA.com", "url": "https://www.nba.com/news/kia-rookie-ladder-december-16-2026", "date": "2026-12-16", "kind": "points",
@@ -36,10 +34,10 @@
         "list": [["Victor Wembanyama", -456], ["Dyson Daniels", 2400], ["Rudy Gobert", 2400], ["Ausar Thompson", 3233]] }
     ],
     "smoy": [
-      { "name": "DraftKings odds", "via": "VegasInsider", "url": "https://www.vegasinsider.com/nba/odds/sixth-man/", "date": "2026-12-21", "kind": "odds",
-        "list": [["Jrue Holiday", 130], ["Payton Pritchard", 410], ["Cam Spencer", 475], ["Terrence Shannon Jr.", 1800], ["Aaron Wiggins", 1800], ["Anthony Black", 2700], ["Jared McCain", 3300], ["Bones Hyland", 4500], ["Isaiah Joe", 4500]] },
-      { "name": "FanDuel odds", "via": "VegasInsider", "url": "https://www.vegasinsider.com/nba/odds/sixth-man/", "date": "2026-12-21", "kind": "odds",
-        "list": [["Jrue Holiday", 130], ["Payton Pritchard", 450], ["Cam Spencer", 450], ["Terrence Shannon Jr.", 1500], ["Aaron Wiggins", 1500], ["Anthony Black", 2500], ["Jared McCain", 3000], ["Isaiah Joe", 4000], ["Bones Hyland", 5000], ["CJ McCollum", 10000]] },
+      { "name": "DraftKings odds", "via": "VegasInsider", "url": "https://www.vegasinsider.com/nba/odds/sixth-man/", "date": "2026-12-28", "kind": "odds",
+        "list": [["Jrue Holiday", 130], ["Cam Spencer", 400], ["Payton Pritchard", 400], ["Terrence Shannon Jr.", 1800], ["Aaron Wiggins", 1800], ["Anthony Black", 2700], ["Jared McCain", 3300], ["Bones Hyland", 4500], ["Isaiah Joe", 4500]] },
+      { "name": "FanDuel odds", "via": "VegasInsider", "url": "https://www.vegasinsider.com/nba/odds/sixth-man/", "date": "2026-12-28", "kind": "odds",
+        "list": [["Jrue Holiday", 135], ["Cam Spencer", 400], ["Payton Pritchard", 400], ["Terrence Shannon Jr.", 1500], ["Aaron Wiggins", 1500], ["Anthony Black", 2500], ["Isaiah Joe", 4000], ["Bones Hyland", 5000], ["CJ McCollum", 10000]] },
       { "name": "Sportsbook odds", "via": "Sportsbook Review", "url": "https://www.sportsbookreview.com/picks/nba/basketball-sixth-man-of-the-year-odds/", "date": "2026-12-15", "kind": "odds",
         "list": [["Jrue Holiday", 150], ["Payton Pritchard", 460], ["Cam Spencer", 600], ["Terrence Shannon Jr.", 1800], ["Aaron Wiggins", 1800]] },
       { "name": "Kalshi market", "via": "Wise Guy Team", "url": "https://wiseguyteam.com/nba-awards-odds", "date": "2026-12-21", "kind": "odds",
