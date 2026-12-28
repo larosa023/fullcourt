@@ -6,22 +6,21 @@
   <sub>A quick look at the Fullcourt Windows app · <a href="docs/trailer.mp4">watch as video</a></sub>
 </p>
 
-### ▶ **[Open Fullcourt → nbafullcourty.netlify.app](https://nbafullcourty.netlify.app)**
+### ▶ **[Get Fullcourt for Windows → Download Fullcourt-Setup.exe](https://github.com/larosa023/fullcourt/releases/latest)**
 
 ## Where to open it
 
-The same site is published in three places while we compare hosts (November 2026). They all show the same thing and pull the same live data. Only the address and the host differ.
+The Windows app is the main way to use Fullcourt. The same site also opens in any browser, on a phone or a computer, at the two addresses below. They all show the same thing and pull the same live data. Only the address and the host differ.
 
 | | Link | Host | Notes |
 |---|---|---|---|
-| **1. Netlify** (main) | [nbafullcourty.netlify.app](https://nbafullcourty.netlify.app) | Netlify (paid) | The original. Updates on every site change. Also hosts `/api/scores` for the desktop widget |
-| **2. Cloudflare** | [fullcourt-46z.pages.dev](https://fullcourt-46z.pages.dev) | Cloudflare Pages (free) | Updates on every push to `main` |
-| **3. GitHub Pages** | [larosa023.github.io/fullcourt](https://larosa023.github.io/fullcourt/) | GitHub Pages (free) | Updates on every site change, plus once a day |
-| **Windows app** | [Download Fullcourt-Setup.exe](https://github.com/larosa023/fullcourt/releases/latest) | GitHub Releases | Installs Fullcourt as a Windows program; updates itself (Settings → Check for updates) |
+| **1. Windows app** (main) | [Download Fullcourt-Setup.exe](https://github.com/larosa023/fullcourt/releases/latest) | GitHub Releases | Installs Fullcourt as a Windows program. Loads the newest site every time it opens, and updates itself (Settings → Check for updates) |
+| **2. GitHub Pages** | [larosa023.github.io/fullcourt](https://larosa023.github.io/fullcourt/) | GitHub Pages (free) | In any browser. Updates on every site change, plus once a day |
+| **3. Cloudflare** | [fullcourt-46z.pages.dev](https://fullcourt-46z.pages.dev) | Cloudflare Pages (free) | In any browser. Updates on every push to `main` |
 
 Each copy saves your bets, stars and favorites separately (they're different addresses). To move them: **Settings → Your data → Export my data** on one, then **Import data** on the other.
 
-Live NBA scores, odds, standings, rosters and stats. It's a website, so there's nothing to download or install. Open the link on any phone or computer.
+Live NBA scores, odds, standings, rosters and stats. On Windows, install the app. On a phone or another computer, just open the link; there's nothing to install.
 
 ## What's on it
 
@@ -49,14 +48,14 @@ Live NBA scores, odds, standings, rosters and stats. It's a website, so there's 
 
 ## Add it to your iPhone home screen
 
-1. Open **[nbafullcourty.netlify.app](https://nbafullcourty.netlify.app)** in **Safari**.
+1. Open **[larosa023.github.io/fullcourt](https://larosa023.github.io/fullcourt/)** in **Safari**.
 2. Tap **Share** (the square with an up arrow), then **Add to Home Screen**, then **Add**.
 
 It opens full-screen like an app. Updates show up the next time you open it.
 
 ## How updates work
 
-Every change pushed to `main` is published automatically by Netlify within about a minute.
+Every change pushed to `main` is published automatically to GitHub Pages and Cloudflare within a few minutes. The Windows app loads the newest site each time it opens, so it picks up the change too, with no app update.
 
 The site's code lives in `src/` and is built into the published files before each push:
 
