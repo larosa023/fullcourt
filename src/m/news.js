@@ -1,6 +1,10 @@
 /* ---------------- what's new ---------------- */
 // newest first; bump the first entry's id when adding updates so the dot shows again
 const UPDATES = [
+  { id: '2026-12-30a', date: 'Dec 30', items: [
+    ['Lighter while games are live', 'With games on, Fullcourt now uses about 40% less of your processor while it sits open and about 45% less graphics memory, and scrolling is smoother. Nothing looks different.'],
+    ['Score updates do less work', 'Each update now changes only what moved: the ticker swaps just the scores that changed and keeps gliding, and the clock and win bars slide instead of resizing the cards.'],
+  ] },
   { id: '2026-12-26b', date: 'Dec 26', items: [
     ['Bet Desk lines that hit', 'When a player\'s line gets hit during a live game, its check mark stamps on and the row flashes green.'],
     ['Compare face-off', 'Pick two players and they slide in from opposite sides, with their numbers counting up.'],

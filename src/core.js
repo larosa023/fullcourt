@@ -988,11 +988,23 @@ function tickPulse() {
   if (!S.lastUpdate) return;
   const s = Math.round((Date.now() - S.lastUpdate) / 1000);
   const pt = $('#pulseTxt'), txt = S.offline ? '· no signal, saved scores' : s < 5 ? '· updated just now' : s < 60 ? `· updated ${s}s ago` : `· updated ${Math.floor(s / 60)}m ago`;
-  if (pt.textContent !== txt) pt.textContent = txt; // (runs every second: only touch the page when the wording changes)
+  if (pt.textContent !== txt) pt.textContent = txt;
   const tip = ($('#liveCount').textContent + ' ' + txt).replace('·', '').replace(/\s+/g, ' ').trim(), pulse = $('#pulse');
   if (pulse.title !== tip) pulse.title = tip;
 }
-setInterval(tickPulse, 1000);
+// The "updated 12s ago" wording only shows in the chip's tooltip (its long text is hidden at every size), so it counts
+// up each second only while the pointer or keyboard focus is on the chip. Changing it every second all day made the
+// browser restyle the header every second for nothing. Each score update still sets it, and pointing at it refreshes it.
+{
+  let onChip = false; const pc = $('#pulse');
+  if (pc) {
+    pc.addEventListener('pointerenter', () => { onChip = true; tickPulse(); });
+    pc.addEventListener('pointerleave', () => { onChip = false; });
+    pc.addEventListener('focusin', () => { onChip = true; tickPulse(); });
+    pc.addEventListener('focusout', () => { onChip = false; });
+  }
+  setInterval(() => { if (onChip) tickPulse(); }, 1000);
+}
 
 function buildRail() {
   const rail = $('#rail');
@@ -1088,7 +1100,7 @@ function fcLiveWP(g) {
 function preWPLine(g) {
   const h = S.wpPre?.[g.id]; if (!Number.isFinite(h)) return '';
   const fav = h >= 0.5 ? g.home : g.away, pc = Math.round(Math.max(h, 1 - h) * 100);
-  return `<div class="g-wp pre" title="Fullcourt's projection (team ratings, home court, injuries)"><span class="g-wp-bar" style="--a:${teamColor(g.away.id)};--h:${teamColor(g.home.id)}"><i style="width:${((1 - h) * 100).toFixed(1)}%"></i></span><span class="g-wp-t">${esc(fav.abbr)} ${pc}% · Fullcourt</span></div>`;
+  return `<div class="g-wp pre" title="Fullcourt's projection (team ratings, home court, injuries)"><span class="g-wp-bar" style="--a:${teamColor(g.away.id)};--h:${teamColor(g.home.id)}"><i style="transform:translateX(-${(h * 100).toFixed(1)}%)"></i></span><span class="g-wp-t">${esc(fav.abbr)} ${pc}% · Fullcourt</span></div>`;
 }
 /* Hide scores: for watching a recorded game without spoilers. Live and final scores from the last week show as a blank
    card until it's tapped; a game opened from anywhere else (search, the ticker, a team's schedule) asks first. It's the
@@ -1170,9 +1182,9 @@ function gameCard(g, i) {
     </div>
     ${row(g.away, 'away')}${row(g.home, 'home')}
     ${pre ? oddsLine(g.odds) + preWPLine(g) : live ? liveLine(g) : ''}
-    ${live ? (() => { const es = Number.isFinite(S.wpLive?.[g.id]), h = es ? S.wpLive[g.id] : fcLiveWP(g); if (!Number.isFinite(h)) return ''; const fav = h >= 0.5 ? g.home : g.away, pc = Math.round(Math.max(h, 1 - h) * 100); return `<div class="g-wp" title="${es ? 'Win probability (ESPN)' : "Fullcourt's live estimate (pregame projection, score and time left)"}"><span class="g-wp-bar" style="--a:${teamColor(g.away.id)};--h:${teamColor(g.home.id)}"><i style="width:${((1 - h) * 100).toFixed(1)}%"></i></span><span class="g-wp-t">${esc(fav.abbr)} ${pc}% to win${es ? '' : ' · Fullcourt'}</span></div>`; })() : ''}
+    ${live ? (() => { const es = Number.isFinite(S.wpLive?.[g.id]), h = es ? S.wpLive[g.id] : fcLiveWP(g); if (!Number.isFinite(h)) return ''; const fav = h >= 0.5 ? g.home : g.away, pc = Math.round(Math.max(h, 1 - h) * 100); return `<div class="g-wp" title="${es ? 'Win probability (ESPN)' : "Fullcourt's live estimate (pregame projection, score and time left)"}"><span class="g-wp-bar" style="--a:${teamColor(g.away.id)};--h:${teamColor(g.home.id)}"><i style="transform:translateX(-${(h * 100).toFixed(1)}%)"></i></span><span class="g-wp-t">${esc(fav.abbr)} ${pc}% to win${es ? '' : ' · Fullcourt'}</span></div>`; })() : ''}
     ${foot}
-    ${live ? `<span class="prog" style="width:${(progress(g) * 100).toFixed(1)}%"></span>` : ''}
+    ${live ? `<span class="prog" style="transform:translateX(-${(100 - progress(g) * 100).toFixed(1)}%)"></span>` : ''}
   </button>`;
 }
 
@@ -2559,11 +2571,17 @@ function renderTicker() {
   const rank = g => (isFavGame(g) ? 0 : 1) * 10 + (g.state === 'in' ? 0 : g.state === 'pre' ? 1 : 2);
   let list = [...games].sort((a, b) => rank(a) - rank(b) || new Date(a.date) - new Date(b.date));
   if (IS_C) { const top = list.filter(g => g.home.rank || g.away.rank || isFavGame(g)); list = (top.length ? top : list).slice(0, 30); }
+  // Same games in the same order (most refreshes): swap only the items whose score or clock changed, and the glide
+  // carries on. Rebuilding the whole strip every 15 seconds made the browser measure the page twice and redraw both
+  // copies of the list each time.
+  const day = S.date === S.today ? 'Tonight' : 'Today', items = list.map(tickerItem), sig = day + '|' + list.map(g => g.id).join(',');
+  if (tr._sig === sig && tr._patch?.(items)) return;
+  tr._sig = sig; tr._items = items;
   tr._stopGlide?.();
   const keep = tr.scrollLeft;
   // a score that changed since the last refresh flips over in the ticker too
   const tkWas = canMove() ? new Map($$('.tk[data-game]', tr).map(b => [b.dataset.game, $$('.tk-t b', b).map(x => x.textContent)])) : null;
-  tr.innerHTML = `<span class="tk-group" id="tkA"><span class="tk-day">${S.date === S.today ? 'Tonight' : 'Today'}</span>${list.map(tickerItem).join('')}</span>`;
+  tr.innerHTML = `<span class="tk-group" id="tkA"><span class="tk-day">${day}</span>${items.join('')}</span>`;
   if (tkWas?.size) for (const b of $$('.tk[data-game]', tr)) { const o = tkWas.get(b.dataset.game); if (o) $$('.tk-t b', b).forEach((x, i) => { if (o[i] != null && o[i] !== '–' && x.textContent !== '–' && o[i] !== x.textContent) flipScore(x, o[i]); }); }
   const a = $('#tkA');
   if (a.offsetWidth > tr.clientWidth) {
@@ -2612,6 +2630,36 @@ function renderTicker() {
   addEventListener('resize', () => { const w = innerWidth > 760; if (w === wide && !anims.length) return; wide = w; stop(); tr._half = 0; start(); }, { passive: true });
   // renderTicker replaces the list: it hands the spot back first, then starts the glide again on the new list
   tr._stopGlide = stop; tr._startGlide = () => { tr._half = 0; start(); };
+  // ...or, when only scores and clocks changed, swaps just those items in both copies without stopping. Says false
+  // (and renderTicker rebuilds) if the list no longer matches what's on screen or now fits or overflows differently.
+  tr._patch = items => {
+    const a = $('#tkA'), old = tr._items; if (!a || !old) return false;
+    const btns = $$('.tk[data-game]', a), copy = a.nextElementSibling, cb = copy ? $$('.tk[data-game]', copy) : [];
+    if (btns.length !== items.length || (copy && cb.length !== items.length)) return false;
+    const make = h => { const t = document.createElement('template'); t.innerHTML = h; return t.content.firstElementChild; };
+    let changed = false;
+    items.forEach((h, i) => {
+      if (h === old[i]) return;
+      changed = true;
+      const was = canMove() ? $$('.tk-t b', btns[i]).map(x => x.textContent) : null, nb = make(h);
+      btns[i].replaceWith(nb);
+      // a score that changed since the last refresh flips over in the ticker too
+      if (was) $$('.tk-t b', nb).forEach((x, j) => { if (was[j] != null && was[j] !== '–' && x.textContent !== '–' && was[j] !== x.textContent) flipScore(x, was[j]); });
+      if (cb[i]) cb[i].replaceWith(make(h));
+    });
+    tr._items = items;
+    if (!changed) return true;
+    const oldH = tr._half; tr._half = 0;
+    if ((a.offsetWidth > tr.clientWidth) !== !!tr.dataset.loop) return false;
+    const h = half();
+    // a score going from 99 to 100 makes the list a little wider: the loop distance follows it from the same spot
+    if (anims.length && h && oldH && h !== oldH) {
+      const x = ((anims[0].currentTime || 0) / 1000 * SPEED) % oldH;
+      anims.forEach(an => { an.effect.setKeyframes([{ transform: 'translateX(0)' }, { transform: `translateX(${-h}px)` }]); an.effect.updateTiming({ duration: h / SPEED * 1000 }); an.currentTime = x / SPEED * 1000; });
+    }
+    if (!anims.length) tr._fades?.();
+    return true;
+  };
   start();
 })();
 
@@ -3186,7 +3234,7 @@ function saveImage({ blob, name }) {
   toast('Image saved to your downloads');
 }
 
-const NEWS_LATEST = '2026-12-26b'; // must match the first entry in m/news.js
+const NEWS_LATEST = '2026-12-30a'; // must match the first entry in m/news.js
 const NEWS_KEY = 'fc-news-seen';
 function markNews() { $$('.news-dot').forEach(d => { d.hidden = lsGet(NEWS_KEY) === NEWS_LATEST; }); }
 
