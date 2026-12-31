@@ -16,7 +16,7 @@ async function fillCareer(card, id) {
     const sub = $('.career-h small', card);
     if (sub) sub.textContent = `${plural(sets[0][2].rows.length, 'season')}${sets[1] ? ` · ${plural(sets[1][2].rows.length, 'playoff run')}` : ''}`;
     const pi = d0.cols.indexOf('PTS');
-    box.innerHTML = `${pi < 0 ? '' : ptsStrip(d0.rows.slice(-15).map(r => ({ v: parseFloat(r.v[pi]), t: r.season + (r.abbr ? ' ' + r.abbr : '') })), `Points per game, ${mode === 'post' ? 'playoffs' : 'by season'}`)}
+    box.innerHTML = `${pi < 0 ? '' : ptsStrip(d0.rows.filter(r => !(r.abbr && d0.rows.some(x => !x.abbr && x.season === r.season))).slice(-15).map(r => ({ v: parseFloat(r.v[pi]), t: r.season + (r.abbr ? ' ' + r.abbr : '') })), `Points per game, ${mode === 'post' ? 'playoffs' : 'by season'}`)}
       <div class="car-top">${sets.length > 1 ? `<div class="seg car-seg"><span class="knob"></span>${sets.map(([k, l]) => `<button data-carmode="${k}" aria-pressed="${k === mode}">${l}</button>`).join('')}</div>` : '<span></span>'}${advBtn()}</div>
       <div class="box-wrap drag-x" data-drag><table class="split-tbl car-tbl">
         <thead><tr><th>Season</th><th>Team</th>${d.cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead>
