@@ -135,7 +135,7 @@ function cupIn(wrap) {
     const all = [];
     rows.forEach((r, i) => {
       const dy = (alpha.indexOf(ab(r)) - i) * h;
-      r.style.position = 'relative'; r.style.zIndex = String(rows.length - i);
+      r.style.position = 'relative'; r.style.zIndex = String(rows.length - i); r.style.background = 'var(--surface)';
       if (dy) all.push(r.animate([{ transform: `translateY(${dy}px)` }, { transform: `translateY(${dy}px)`, offset: .25 }, { transform: 'none' }], { duration: 900, delay: i * 70, easing: 'cubic-bezier(.3,.9,.25,1)', fill: 'backwards' }));
       const sd = $('.seed', r); if (sd) all.push(sd.animate([{ opacity: 0 }, { opacity: 0, offset: .6 }, { opacity: 1 }], { duration: 700, delay: 300 + i * 70, fill: 'backwards' }));
     });
@@ -143,6 +143,6 @@ function cupIn(wrap) {
     const wc = $('.cup-wc', tb); if (wc) all.push(wc.animate([{ opacity: 0, transform: 'scale(2.4) rotate(-14deg)' }, { opacity: 1, transform: 'scale(.92) rotate(-4deg)', offset: .7 }, { opacity: 1, transform: 'none' }], { duration: 520, delay: 1150, easing: 'cubic-bezier(.5,0,.75,0)', fill: 'backwards' }));
     all.forEach(a => a.pause());
     whenSeen(tb, () => all.forEach(a => a.play()));
-    setTimeout(() => rows.forEach(r => { r.style.position = r.style.zIndex = ''; }), 3500);
+    setTimeout(() => rows.forEach(r => { r.style.position = r.style.zIndex = r.style.background = ''; }), 3500);
   }
 }

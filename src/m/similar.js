@@ -137,7 +137,7 @@ function similarIn(box) {
   const best = $('.sm-list li .sm-s b', box); if (best) all.push(best.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.25)', offset: .4 }, { transform: 'scale(1)' }], { duration: 520, delay: 1000 }));
   all.forEach(a => a.pause());
   counts.forEach(([b]) => { b.textContent = '0'; });
-  whenSeen($('.sm-list', box) || box, () => {
+  whenSeen($('.sm-list li', box) || box, () => {
     all.forEach(a => a.play());
     const t0 = performance.now();
     counts.forEach(([b, to, d]) => { const step = t => { if (!b.isConnected) return; const p = Math.max(0, Math.min(1, (t - t0 - d) / 900)); b.textContent = String(p < 1 ? Math.round(to * (1 - (1 - p) ** 3)) : to); if (p < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); });
