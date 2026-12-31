@@ -1,6 +1,12 @@
 /* ---------------- what's new ---------------- */
 // newest first; bump the first entry's id when adding updates so the dot shows again
 const UPDATES = [
+  { id: '2026-12-31a', date: 'Dec 31', items: [
+    ['A new way to open', 'The first time you open the Windows app each day, the logo draws itself like a court and opens onto your scores. Every other open is as quick as before.'],
+    ['Switching leagues', 'The page closes and the new league opens out of the logo: a bouncing ball for the WNBA, a bracket for men\'s college, a pennant for women\'s college, and the court for the NBA. Links to a league now show its colours right away too.'],
+    ['Triple-doubles and foul trouble', 'In a box score, a triple-double lights up its numbers one after another. In live games, dots under each player\'s name fill in with his fouls and turn red when he\'s one away from fouling out.'],
+    ['Clinched', 'Standings now mark teams that have locked up a playoff spot, a division or the No. 1 seed, and teams that are out. A new one stamps on the first time you see it.'],
+  ] },
   { id: '2026-12-30a', date: 'Dec 30', items: [
     ['Lighter while games are live', 'With games on, Fullcourt now uses about 40% less of your processor while it sits open and about 45% less graphics memory, and scrolling is smoother. Nothing looks different.'],
     ['Score updates do less work', 'Each update now changes only what moved: the ticker swaps just the scores that changed and keeps gliding, and the clock and win bars slide instead of resizing the cards.'],

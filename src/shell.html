@@ -43,6 +43,8 @@
 <link rel="apple-touch-startup-image" media="screen and (device-width: 360px) and (device-height: 780px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)" href="splash-1080x2340-dark.png">
 <link rel="apple-touch-startup-image" media="screen and (device-width: 360px) and (device-height: 780px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)" href="splash-1080x2340-light.png">
 <script>
+  // a link to a league (?league=wnba) switches to it before anything is drawn, so its colours and buttons are right from the first paint
+  try { const q = new URLSearchParams(location.search).get('league'); if (['nba', 'wnba', 'ncaaw', 'ncaam'].includes(q)) { localStorage.setItem('fc-league', q); if (q[0] === 'n' && q !== 'nba') localStorage.setItem('fc-college', q); } } catch (e) {}
   // start today's scores and the standings downloading right away, while the site's code is still on its way
   try { const l = localStorage.getItem('fc-league'), K = ['wnba', 'ncaaw', 'ncaam'].includes(l) ? l : 'nba', LG = { ncaaw: 'womens-college-basketball', ncaam: 'mens-college-basketball' }[K] || K;
     const d = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()).replace(/-/g, '');
@@ -61,8 +63,8 @@
   try { const l = localStorage.getItem('fc-league'); document.documentElement.dataset.league = ['wnba', 'ncaaw', 'ncaam'].includes(l) ? l : 'nba'; } catch (e) { document.documentElement.dataset.league = 'nba'; }
   // a favourite team chip is coming: hold its space from the first paint so the buttons beside it don't hop when it appears
   try { const l = document.documentElement.dataset.league; if (localStorage.getItem(l === 'nba' ? 'fc-fav' : 'fc-fav-' + l)) document.documentElement.classList.add('has-fav'); } catch (e) {}
-  // arriving from a league switch: start behind the veil, lift it once the new league has loaded
-  try { if (sessionStorage.getItem('fc-swap')) { sessionStorage.removeItem('fc-swap'); document.documentElement.classList.add('arriving'); } } catch (e) {}
+  // arriving from a league switch: the new league opens out of the logo (intro.js), or with reduced motion starts behind a veil that lifts once it has loaded
+  try { const w = sessionStorage.getItem('fc-swap'); if (w) { sessionStorage.removeItem('fc-swap'); if (w === '1') document.documentElement.classList.add('arriving'); else window.__swap = w; } } catch (e) {}
 </script>
 <!-- the fonts the first screen uses: asked for now, not once the stylesheet has been read, so the page is laid
      out once with them instead of again when they arrive -->
@@ -73,6 +75,7 @@
 <!--CORE_CSS-->
 </head>
 <body>
+<!--INTRO_JS-->
 
 <header class="mast">
   <div class="mast-in">

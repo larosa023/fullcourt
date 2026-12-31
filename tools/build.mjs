@@ -89,8 +89,10 @@ const coreJS = write('core', 'js', await minJS(coreFull));
 const coreCSS = write('core', 'css', await minCSS(read('core.css')));
 
 let shell = read('shell.html');
-for (const m of ['<!--CORE_CSS-->', '<!--CORE_JS-->']) if (shell.split(m).length !== 2) throw new Error(`shell.html needs exactly one ${m}`);
+for (const m of ['<!--CORE_CSS-->', '<!--CORE_JS-->', '<!--INTRO_JS-->']) if (shell.split(m).length !== 2) throw new Error(`shell.html needs exactly one ${m}`);
+const introJS = (await esbuild.transform(read('intro.js'), { loader: 'js', minify: true, target: 'es2020', legalComments: 'none' })).code.trim();
 shell = shell
+  .replace('<!--INTRO_JS-->', () => `<script>${introJS}</script>`)
   .replace('<!--CORE_CSS-->', `<script type="importmap">{"imports":{"core":"${coreJS}"}}</script>\n<link rel="modulepreload" href="${coreJS}">\n<link rel="stylesheet" href="${coreCSS}">`)
   .replace('<!--CORE_JS-->', `<script type="module" src="${coreJS}"></script>`);
 fs.writeFileSync(path.join(ROOT, 'index.html'), shell);

@@ -258,6 +258,19 @@ function boxGlow(root, was) {
   if (hit.length > 40) return;
   hit.forEach(c => c.animate([{ background: 'color-mix(in oklab, var(--accent) 32%, transparent)', color: 'var(--accent)' }, { background: 'color-mix(in oklab, var(--accent) 32%, transparent)', color: 'var(--accent)', offset: .3 }, {}], { duration: 1800, easing: 'ease-out' }));
 }
+// a triple-double lights its numbers up one after another, and a new foul drops into its dot. Each plays once per
+// player while the game is open: when it happens, or when you first open the box score and it's already there
+function boxMoments(root, live) {
+  const seen = root._td ||= new Set(), first = !root._pf, pf = root._pf ||= new Map();
+  $$('tr[data-td]', root).forEach(r => {
+    if (seen.has(r.dataset.player)) return; seen.add(r.dataset.player);
+    if (canMove()) $$('td.td3', r).forEach((c, i) => c.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.45)', background: 'var(--accent)', color: 'var(--accent-ink)', offset: .3 }, { transform: 'scale(1)', background: 'var(--accent)', color: 'var(--accent-ink)', offset: .7 }, {}], { duration: 1100, delay: 250 + i * 260, easing: 'cubic-bezier(.3,.9,.3,1)' }));
+  });
+  if (live) $$('.pips', root).forEach(p => {
+    const id = p.closest('tr').dataset.player, n = +p.dataset.n, was = pf.get(id); pf.set(id, n);
+    if (!first && was != null && n > was && canMove()) $$('i.f', p).slice(was).forEach(d => d.animate([{ transform: 'translateY(-12px) scale(1.8)', opacity: 0 }, { transform: 'translateY(0) scale(1.8)', opacity: 1, offset: .5 }, { transform: 'none' }], { duration: 620, easing: 'cubic-bezier(.3,1.3,.5,1)' }));
+  });
+}
 // cards that rise into place the first time they're scrolled to; ones that come into view together arrive one after another
 let riseIO = null;
 function riseIn(els) {
@@ -1344,6 +1357,7 @@ function loadStandings(force) {
           w: stat('wins')?.value ?? 0, l: stat('losses')?.value ?? 0, pct: dv('winPercent'), gb: dv('gamesBehind'),
           seed: stat('playoffSeed')?.value ?? 99, strk: dv('streak'), home: dv('home'), road: dv('road'),
           l10: dv('lasttengames'), ppg: dv('avgPointsFor'), opp: dv('avgPointsAgainst'),
+          clinch: stat('clincher')?.displayValue || '',
           diff: stat('differential')?.value ?? 0, diffD: dv('differential'), conf: /east/i.test(ch.name) ? 0 : 1,
         };
       }).sort((a, b) => a.seed - b.seed),
@@ -1413,6 +1427,21 @@ function stdVal(r, k) {
   if (k === 'strk') return (/^W/.test(r.strk) ? 1 : -1) * (parseInt(String(r.strk).slice(1), 10) || 0);
   return parseFloat(r[k]) || 0;
 }
+// what a team has locked up, from ESPN's codes: z = 1st in the conference, * = best record in the league, y = division,
+// x = playoffs, pb / pi = at least the Play-In, e = out
+function clinchOf(c) {
+  c = String(c || ''); if (!c) return null;
+  return c.includes('*') ? ['top', 'Best', 'Clinched the best record in the league'] : /z/.test(c) ? ['top', 'No. 1', 'Clinched the No. 1 seed in the conference'] : /y/.test(c) ? ['in', 'Div', 'Clinched the division and a playoff spot']
+    : /x/.test(c) ? ['in', 'In', 'Clinched a playoff spot'] : /^p/.test(c) ? ['pi', 'Play-In', 'Clinched at least a Play-In spot'] : c === 'e' ? ['out', 'Out', 'Eliminated from the playoffs'] : null;
+}
+// a stamp you haven't seen on this device yet lands on its team, once
+function stampClinch(wrap, rows) {
+  const key = 'fc-clinch-' + LGK, yr = String(S.standings.season || ''); let o = {}; try { o = JSON.parse(localStorage.getItem(key)) || {}; } catch (e) {}
+  if (o.yr !== yr) o = { yr };
+  const fresh = rows.filter(r => clinchOf(r.clinch) && o[r.id] !== r.clinch); if (!fresh.length) return;
+  fresh.forEach((r, i) => { o[r.id] = r.clinch; if (canMove()) $(`tr[data-team="${r.id}"] .cl-st`, wrap)?.animate([{ opacity: 0, transform: 'scale(2.6) rotate(-16deg)' }, { opacity: 1, transform: 'scale(.88) rotate(-5deg)', offset: .6 }, { opacity: 1, transform: 'none' }], { duration: 480, delay: 500 + Math.min(i, 14) * 110, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'backwards' }); });
+  try { localStorage.setItem(key, JSON.stringify(o)); } catch (e) {}
+}
 function renderStandings() {
   if (IS_C) { lazy('college').then(m => m.renderStandings()).catch(() => {}); return; }
   const wrap = $('#stdWrap');
@@ -1447,12 +1476,13 @@ function renderStandings() {
     <thead><tr><th>${league || sorted ? '#' : 'Seed'} · Team</th>${STD_COLS.map(([k, l]) => `<th class="std-sort${sorted && so.k === k ? ' on' : ''}" data-stdsort="${k}" title="Sort by ${l}">${l}${sorted && so.k === k ? (so.dir === 1 ? ' ↓' : ' ↑') : ''}</th>`).join('')}</tr></thead>
     <tbody>${rows.map((r, i) => {
       const seed = league || sorted ? i + 1 : r.seed;
+      const cl = clinchOf(r.clinch);
       const zone = IS_W ? (r.seed <= 8 ? 'po' : '') : league ? '' : r.seed <= 6 ? 'po' : r.seed <= 10 ? 'pi' : '';
       const cut = IS_W || league || sorted ? '' : seed === 6 ? 'cut' : seed === 10 ? 'cut-pi' : '';
       const sw = /^W/.test(r.strk) ? 'strk-w' : /^L/.test(r.strk) ? 'strk-l' : '';
       const w = Math.round(Math.abs(r.diff) / maxDiff * 54);
       return `<tr class="${cut}${r.id === favId ? ' fav-row' : ''}" data-team="${r.id}" style="--i:${i}">
-        <td><div class="team-cell"><i class="zone ${zone}"></i><span class="seed">${seed}</span>${logo(r.abbr, 56)}<b>${esc(r.name)}</b><span class="ab">${esc(r.abbr)}</span>${league ? `<span class="eyebrow">${r.conf ? 'W' : 'E'}</span>` : ''}</div></td>
+        <td><div class="team-cell"><i class="zone ${zone}"></i><span class="seed">${seed}</span>${logo(r.abbr, 56)}<b>${esc(r.name)}</b><span class="ab">${esc(r.abbr)}</span>${league ? `<span class="eyebrow">${r.conf ? 'W' : 'E'}</span>` : ''}${cl ? `<span class="cl-st ${cl[0]}" title="${cl[2]}">${cl[1]}</span>` : ''}</div></td>
         <td>${r.w}</td><td>${r.l}</td><td>${esc(r.pct)}</td><td>${esc(r.gb)}</td><td>${esc(r.home)}</td><td>${esc(r.road)}</td><td>${esc(r.l10)}</td>
         <td class="${sw}">${esc(r.strk)}</td><td>${esc(r.ppg)}</td><td>${esc(r.opp)}</td>
         <td><span class="diffbar"><i data-w="${w}" style="background:${r.diff >= 0 ? 'var(--win)' : 'var(--loss)'}"></i><span class="${r.diff >= 0 ? 'strk-w' : 'strk-l'}">${r.diff > 0 && !String(r.diffD).startsWith('+') ? '+' : ''}${esc(r.diffD)}</span></span></td>
@@ -1467,6 +1497,7 @@ function renderStandings() {
     $$('.std td.strk-w', wrap).forEach(td => { if ((parseInt(td.textContent.slice(1), 10) || 0) >= 5) td.animate([{ textShadow: '0 0 0 transparent' }, { textShadow: '0 0 12px var(--win)', color: 'var(--win)', offset: .35 }, { textShadow: '0 0 0 transparent', offset: .6 }, { textShadow: '0 0 10px var(--win)', offset: .8 }, { textShadow: '0 0 0 transparent' }], { duration: 1600, delay: 500, easing: 'ease-in-out' }); });
   }
   wrap._stdView = view;
+  if (S.view === 'standings') stampClinch(wrap, rows);
   dragScroll(wrap);
   requestAnimationFrame(() => requestAnimationFrame(() => $$('.diffbar i', wrap).forEach(i => i.style.width = i.dataset.w + 'px')));
 }
@@ -1920,7 +1951,7 @@ async function openGame(id, opts = {}) {
       };
       if (tab === 'court' || tab === 'rot' || tab === 'ast') pane._h = null;
       if (tab !== 'shots') pane._shots = null; // opening the Shots tab again plays the landing again
-      if (tab === 'box') { const was = live && pane._tabWas === 'box' ? boxSnap(pane) : null; put(boxScore(d, sides, boxSide, boxSort)); boxGlow(pane, was); }
+      if (tab === 'box') { const was = live && pane._tabWas === 'box' ? boxSnap(pane) : null; put(boxScore(d, sides, boxSide, boxSort)); boxGlow(pane, was); boxMoments(pane, live); }
       if (tab === 'box' && focusPid) { const row = $(`tr[data-player="${focusPid}"]`, pane); if (row) { row.classList.add('focus'); if (!focusDone) { focusDone = true; requestAnimationFrame(() => row.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' })); } } }
       if (tab === 'shots') { put(shotChart(d, sides, shotF)); shotsIn(pane, JSON.stringify(shotF) + id); }
       if (tab === 'court') { if (!pane.firstChild) pane.innerHTML = '<div class="sk" style="height:420px;border-radius:12px"></div>'; lazy('chalk').then(m => { if (pane.isConnected && tab === 'court') m.drawChalk(pane, d, sides, id, live); }).catch(() => { pane.innerHTML = '<div class="empty" style="border:0"><b>The court didn\'t load</b></div>'; }); }
@@ -1997,6 +2028,12 @@ function boxScore(d, sides, bi, sortBy = null) {
     const made = +m[1], att = +m[2];
     return `<span class="shot"><b>${made}/${att}</b><small>${att ? (made / att * 100).toFixed(1) + '%' : '–'}</small></span>`;
   };
+  // live: a dot for every foul up to fouling out (5 in college, 6 in the pros), red when the next one is the last
+  const isLive = d.header?.competitions?.[0]?.status?.type?.state === 'in', pfI = isLive ? labels.indexOf('PF') : -1, maxF = IS_C ? 5 : 6;
+  const pips = v => { const n = Math.min(maxF, parseInt(v, 10) || 0); return `<span class="pips${n >= maxF ? ' out' : n === maxF - 1 ? ' hot' : ''}" data-n="${n}" title="${n >= maxF ? 'Fouled out' : `${n} of ${maxF} fouls`}">${Array.from({ length: maxF }, (_, k) => `<i${k < n ? ' class="f"' : ''}></i>`).join('')}</span>`; };
+  // a triple-double: ten or more in three of these
+  const tdI = ['PTS', 'REB', 'AST', 'STL', 'BLK'].map(l => labels.indexOf(l)).filter(i => i >= 0);
+  const tdOf = a => { const hit = tdI.filter(i => parseInt(a.stats?.[i], 10) >= 10); return hit.length >= 3 ? hit : []; };
   const cellOf = (v, i) => shotIdx.has(i) ? shot(v) : esc(v);
   // Column order: shooting splits (FG, 3PT, FT) move to sit right after BLK
   const order = (() => {
@@ -2016,9 +2053,10 @@ function boxScore(d, sides, bi, sortBy = null) {
     if (inj) return `<tr class="dnp inj-row" data-player="${a.athlete.id}" style="cursor:pointer">
       <td><span class="pl">${face(a.athlete.id, a.athlete.displayName, '', 80)}<b>${esc(a.athlete.shortName || a.athlete.displayName)}</b>${a.athlete.jersey ? `<span class="jno">#${esc(a.athlete.jersey)}</span>` : ''}<span>${esc(a.athlete.position?.abbreviation || '')}</span></span><div class="inj-line inj-red">${injuryText(inj)}</div></td>
       <td colspan="${labels.length}"></td></tr>`;
-    return `<tr class="${dnp ? 'dnp' : ''}" data-player="${a.athlete.id}" style="cursor:pointer">
-      <td><span class="pl">${face(a.athlete.id, a.athlete.displayName, '', 80)}<b>${esc(a.athlete.shortName || a.athlete.displayName)}</b>${a.athlete.jersey ? `<span class="jno">#${esc(a.athlete.jersey)}</span>` : ''}<span>${esc(a.athlete.position?.abbreviation || '')}</span>${dnp || !d.header?.id ? '' : `<button class="pl-sh" data-pgshare="${esc(d.header.id)}:${esc(a.athlete.id)}" title="Share ${esc(a.athlete.shortName || a.athlete.displayName)}'s stat line as an image" aria-label="Share stat line">${SHARE_ICON}</button>`}</span></td>
-      ${dnp ? `<td colspan="${labels.length}" style="text-align:left">${esc((a.reason || 'DNP').toLowerCase().replace(/^\w/, c => c.toUpperCase()))}</td>` : cols(a.stats).map(([v, i]) => `<td class="${i === ptsIdx ? 'pts' : ''}${shotIdx.has(i) ? ' sc' : ''}">${cellOf(v, i)}</td>`).join('')}
+    const td = dnp || advOn ? [] : tdOf(a);
+    return `<tr class="${dnp ? 'dnp' : ''}" data-player="${a.athlete.id}"${td.length ? ' data-td title="Triple-double"' : ''} style="cursor:pointer">
+      <td><span class="pl">${face(a.athlete.id, a.athlete.displayName, '', 80)}<b>${esc(a.athlete.shortName || a.athlete.displayName)}</b>${a.athlete.jersey ? `<span class="jno">#${esc(a.athlete.jersey)}</span>` : ''}<span>${esc(a.athlete.position?.abbreviation || '')}</span>${dnp || pfI < 0 ? '' : pips(a.stats[pfI])}${dnp || !d.header?.id ? '' : `<button class="pl-sh" data-pgshare="${esc(d.header.id)}:${esc(a.athlete.id)}" title="Share ${esc(a.athlete.shortName || a.athlete.displayName)}'s stat line as an image" aria-label="Share stat line">${SHARE_ICON}</button>`}</span></td>
+      ${dnp ? `<td colspan="${labels.length}" style="text-align:left">${esc((a.reason || 'DNP').toLowerCase().replace(/^\w/, c => c.toUpperCase()))}</td>` : cols(a.stats).map(([v, i]) => `<td class="${i === ptsIdx ? 'pts' : ''}${shotIdx.has(i) ? ' sc' : ''}${td.includes(i) ? ' td3' : ''}">${cellOf(v, i)}</td>`).join('')}
     </tr>`;
   };
   // Live games: who's on the floor right now first (ESPN flags the current five as "active"), then the bench by minutes.
@@ -3234,7 +3272,7 @@ function saveImage({ blob, name }) {
   toast('Image saved to your downloads');
 }
 
-const NEWS_LATEST = '2026-12-30a'; // must match the first entry in m/news.js
+const NEWS_LATEST = '2026-12-31a'; // must match the first entry in m/news.js
 const NEWS_KEY = 'fc-news-seen';
 function markNews() { $$('.news-dot').forEach(d => { d.hidden = lsGet(NEWS_KEY) === NEWS_LATEST; }); }
 
@@ -3500,8 +3538,14 @@ function switchLeague(lg) {
   try { localStorage.setItem('fc-league', lg); if (lg === 'ncaaw' || lg === 'ncaam') localStorage.setItem('fc-college', lg); } catch (e) {}
   // light the chosen pill right away, then fade the veil (in the new league's colour) before reloading
   $$('[data-lg]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lg === lg || (b.dataset.lg === 'ncaa' && /^ncaa/.test(lg))));
-  try { sessionStorage.setItem('fc-swap', '1'); } catch (e) {}
   const root = document.documentElement;
+  // the page closes to a point, and the new league opens out of the logo on the other side of the reload (intro.js)
+  if (window.FCX && !FCX.still() && !document.hidden) {
+    const carry = FCX.shut(() => location.reload());
+    try { sessionStorage.setItem('fc-swap', carry); } catch (e) {}
+    return;
+  }
+  try { sessionStorage.setItem('fc-swap', '1'); } catch (e) {}
   root.dataset.league = lg;
   // hold the team-chip space the new league will need, and drop the old chip now, so the header changes once
   try { root.classList.toggle('has-fav', !!localStorage.getItem(lg === 'nba' ? 'fc-fav' : 'fc-fav-' + lg)); } catch (e) {}
@@ -4854,7 +4898,8 @@ function appOpenGame(t) {
   if (lg !== LGK) { location.href = `${location.pathname}?league=${lg}&game=${encodeURIComponent(t.game)}`; return; }
   openGame(String(t.game));
 }
-const appCall = (cmd, args) => { try { return window.__TAURI__.core.invoke(cmd, args); } catch (e) { return Promise.reject(e); } };
+// (a function, not a const: starting up, further up this file, already calls it)
+function appCall(cmd, args) { try { return window.__TAURI__.core.invoke(cmd, args); } catch (e) { return Promise.reject(e); } }
 if (IS_APP && !IS_MINI) {
   appCall('set_close_to_tray', { on: lsGet('fc-app-tray') !== '0' }).catch(() => {});
   setTimeout(appAlertSync, 1500); addEventListener('pagehide', appAlertSync);
