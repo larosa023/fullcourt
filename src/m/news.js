@@ -1,6 +1,9 @@
 /* ---------------- what's new ---------------- */
 // newest first; bump the first entry's id when adding updates so the dot shows again
 const UPDATES = [
+  { id: '2026-12-31i', date: 'Dec 31', items: [
+    ['Pictures in the chat', 'Tap the picture button, paste one in, or drag it onto the chat. GIFs keep moving. Tap a picture to see it full size.'],
+  ] },
   { id: '2026-12-31h', date: 'Dec 31', items: [
     ['A tidier sidebar', 'On a computer, the Scores page sidebar is now one card with tabs for Standings, News, Pick\'em and Who\'s out, and it ends level with the games beside it instead of running far below them. Fullcourt remembers the tab you picked. News uses smaller pictures, with two lines for each story.'],
   ] },
