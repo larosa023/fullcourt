@@ -1,4 +1,4 @@
-/* ---------------- chat (a tab on live and finished games) ----------------
+/* ---------------- chat (its own panel, from a button on live and finished games) ----------------
    A private room for you and your friends: one code, shared by whoever you like, and a thread for every game. Messages
    are locked with a key made from the code before they leave (api/chat.mjs passes them on and keeps a week's worth).
    Big late plays show up between the messages so everyone can react to them. */
@@ -119,7 +119,7 @@ function drawChat(pane, d, sides, id) {
     else if ((b = on('data-ctpick'))) { CT.pick = CT.pick === b.dataset.ctpick ? '' : b.dataset.ctpick; ctDraw(); }
     else if (on('data-ctdown')) { const l = ctBox(); on('data-ctdown').hidden = true; l.scrollTo({ top: l.scrollHeight, behavior: canMove() ? 'smooth' : 'auto' }); }
     else if (on('data-ctinv')) {
-      const code = (await lazy('sync')).syShow(ctMe().code), text = `Join my Fullcourt chat: open https://larosa023.github.io/fullcourt/, tap a live game, then Chat, and enter ${code}`;
+      const code = (await lazy('sync')).syShow(ctMe().code), text = `Join my Fullcourt chat: open https://larosa023.github.io/fullcourt/, tap a live game, then the chat button at the top, and enter ${code}`;
       try { if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); toast(`Invite copied. The code is ${code}`); } } catch (x) { if (x?.name !== 'AbortError') toast(`Send friends this code: ${code}`); }
     }
     else if (on('data-ctname')) { const o = CT.ws; CT.ws = null; o?.close(); ctSetup(root, 'name'); }

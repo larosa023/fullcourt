@@ -1775,7 +1775,7 @@ function openSheet(title) {
 }
 function popSheet() {
   const s = stack.pop(); if (!s) return;
-  s.alive = false; s.timers.forEach(clearTimeout); if (s.live) awakeSync();
+  s.alive = false; stack.at(-1)?._chat?.(); s.timers.forEach(clearTimeout); if (s.live) awakeSync();
   s.el.style.transform = ''; s.el.classList.remove('open');
   setTimeout(() => { s.el.remove(); advPrune(true); }, 520);
   stack.at(-1)?.el.classList.remove('behind');
@@ -1903,6 +1903,7 @@ async function openGame(id, opts = {}) {
       </tbody></table></div></div>`;
     }
     cur = { d, sides };
+    if (!pre) { addChatBtn(sheet, id, () => cur); sheet._chat?.(); }
     side += wpChart(d, sides);
     if (g.state !== 'post') side += watchCard(d, sides);
     if (!pre) side += flowCard(d, sides) + officialsCard(d);
@@ -1915,7 +1916,7 @@ async function openGame(id, opts = {}) {
       main += recapHTML(d, sides) + notableCard(d) + clipsCard(clips, live);
       if (live) side += oddsCard(gameOdds(d, id), sides, 'Line', `Updated ${esc(fmtTime(new Date().toISOString()))}. Shows in-game prices when the sportsbook posts them.`);
       main += `<div class="card"><div class="tabs hs" role="tablist" data-drag>
-        ${[['box', 'Box score'], ['chat', 'Chat'], ['court', 'Court'], ['shots', 'Shot chart'], ['team', 'Team stats'], ['plays', 'Play-by-play'], ['lead', 'Leaders'], ['rot', 'Rotation'], ['ast', 'Assists']].map(([k, t]) => `<button role="tab" data-gtab="${k}" aria-selected="${tab === k}">${t}</button>`).join('')}
+        ${[['box', 'Box score'], ['court', 'Court'], ['shots', 'Shot chart'], ['team', 'Team stats'], ['plays', 'Play-by-play'], ['lead', 'Leaders'], ['rot', 'Rotation'], ['ast', 'Assists']].map(([k, t]) => `<button role="tab" data-gtab="${k}" aria-selected="${tab === k}">${t}</button>`).join('')}
       </div><div class="pane" id="gpane"></div></div>`;
     }
     // head to head over the last few seasons (filled in once the team schedules load; kept so refreshes don't flicker)
@@ -1968,13 +1969,12 @@ async function openGame(id, opts = {}) {
         pane._h = h;
         if (xs.some(Boolean)) { const now = $$(SX, pane); if (now.length === xs.length) now.forEach((el, i) => { if (xs[i]) el.scrollLeft = xs[i]; }); }
       };
-      if (tab === 'court' || tab === 'rot' || tab === 'ast' || tab === 'chat') pane._h = null;
+      if (tab === 'court' || tab === 'rot' || tab === 'ast') pane._h = null;
       if (tab !== 'shots') pane._shots = null; // opening the Shots tab again plays the landing again
       if (tab === 'box') { const was = live && pane._tabWas === 'box' ? boxSnap(pane) : null; put(boxScore(d, sides, boxSide, boxSort)); boxGlow(pane, was); boxMoments(pane, live); }
       if (tab === 'box' && focusPid) { const row = $(`tr[data-player="${focusPid}"]`, pane); if (row) { row.classList.add('focus'); if (!focusDone) { focusDone = true; requestAnimationFrame(() => row.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' })); } } }
       if (tab === 'shots') { put(shotChart(d, sides, shotF)); shotsIn(pane, JSON.stringify(shotF) + id); }
       if (tab === 'court') { if (!pane.firstChild) pane.innerHTML = '<div class="sk" style="height:420px;border-radius:12px"></div>'; lazy('chalk').then(m => { if (pane.isConnected && tab === 'court') m.drawChalk(pane, d, sides, id, live); }).catch(() => { pane.innerHTML = '<div class="empty" style="border:0"><b>The court didn\'t load</b></div>'; }); }
-      if (tab === 'chat') lazy('chat').then(m => { if (pane.isConnected && tab === 'chat') m.drawChat(pane, d, sides, id); }).catch(() => { if (tab === 'chat') pane.innerHTML = '<p class="out-none">The chat is unavailable right now.</p>'; });
       if (tab === 'team') put(teamCompare(d, sides));
       if (tab === 'plays') put(playsList(d, sides, lastPlayId, plF));
       if (tab === 'lead') put(gameLeaders(d));
@@ -2583,6 +2583,25 @@ async function isleTrack(id, on) {
 }
 const ISLE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3.5" width="14" height="6" rx="3"/><path d="M4 14h16M7 18h10"/></svg>';
 // The "Show on Isle" button in a game's top bar (only when Isle is turned on).
+/* the chat opens from a button at the top of a game, in its own panel over the stats, with the score in its title */
+const CHAT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-11 6.6L4 19.5l1.4-4.6A7.5 7.5 0 1 1 20 11.5Z"/></svg>';
+function addChatBtn(sheet, id, now) {
+  const bar = $('.sheet-bar', sheet.el); if (!bar || $('[data-chat]', bar)) return;
+  const b = document.createElement('button'); b.className = 'icon-btn'; b.dataset.chat = ''; b.title = 'Chat'; b.setAttribute('aria-label', 'Chat about this game'); b.innerHTML = CHAT_ICON;
+  b.addEventListener('click', e => {
+    e.stopPropagation(); if (sheet._chat) return;
+    const c = openSheet('Chat'); c.el.classList.add('chat-sheet'); c.live = sheet.live; c.body.innerHTML = '';
+    const pane = document.createElement('div'); pane.className = 'ct-pane'; c.body.append(pane);
+    const draw = sheet._chat = () => {
+      if (!c.alive) { sheet._chat = null; return; }
+      const { d, sides: [a, h] } = now(), st = d.header?.competitions?.[0]?.status;
+      $('.sheet-title', c.el).textContent = `${a.abbr} ${a.score ?? ''} – ${h.score ?? ''} ${h.abbr}${st?.type?.state === 'in' ? ` · ${perLabel(st.period || 1)} ${st.displayClock || ''}` : ''}`;
+      lazy('chat').then(m => { if (c.alive) m.drawChat(pane, d, [a, h], id); }).catch(() => { pane.innerHTML = '<p class="out-none">The chat is unavailable right now.</p>'; });
+    };
+    draw();
+  });
+  bar.insertBefore(b, $('[data-share]', bar) || $('[data-expand]', bar));
+}
 function addIsleBtn(sheet, id) {
   if (!isleOn()) return;
   const bar = $('.sheet-bar', sheet.el); if (!bar || $('[data-isle]', bar)) return;
@@ -3293,7 +3312,7 @@ function saveImage({ blob, name }) {
   toast('Image saved to your downloads');
 }
 
-const NEWS_LATEST = '2026-12-31e'; // must match the first entry in m/news.js
+const NEWS_LATEST = '2026-12-31f'; // must match the first entry in m/news.js
 const NEWS_KEY = 'fc-news-seen';
 function markNews() { $$('.news-dot').forEach(d => { d.hidden = lsGet(NEWS_KEY) === NEWS_LATEST; }); }
 

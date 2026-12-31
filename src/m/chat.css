@@ -4,8 +4,10 @@
 .ct-more { position: relative; } .ct-more summary { list-style: none; cursor: pointer; color: var(--muted); padding: 4px 6px; letter-spacing: 1px; } .ct-more summary::-webkit-details-marker { display: none; }
 .ct-more > div { position: absolute; right: 0; top: 100%; z-index: 5; width: 190px; padding: 5px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow); }
 .ct-more > div button { display: block; width: 100%; text-align: left; padding: 9px 10px; border-radius: 8px; font-size: 13.5px; } .ct-more > div button:hover { background: var(--surface-2); }
-.ct-wrap { position: relative; }
-.ct-list { height: min(56vh, 520px); overflow-y: auto; overscroll-behavior: contain; padding: 4px 6px 8px 4px; }
+.chat-sheet .sheet-body { display: flex; flex-direction: column; overflow: hidden; padding-bottom: max(16px, env(safe-area-inset-bottom, 0px)); }
+.ct-pane { flex: 1; min-height: 0; display: flex; flex-direction: column; } .ct { flex: 1; min-height: 0; }
+.ct-wrap { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.ct-list { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 6px 8px 4px; }
 .ct-none { height: 100%; margin: 0; display: grid; place-items: center; text-align: center; color: var(--muted); font-size: 14px; } .ct-play + .ct-none { height: auto; padding: 40px 0; }
 .ct-m { display: flex; gap: 11px; padding: 7px 0; }
 .ct-av { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font: 800 13px var(--display); font-style: normal; color: #fff; background: hsl(var(--h) 42% 38%); }
@@ -21,5 +23,6 @@
 .ct-in { display: flex; gap: 8px; align-items: center; } .ct-q { display: flex; gap: 6px; } .ct-q button { width: 38px; height: 38px; border-radius: 11px; border: 1px solid var(--line); background: var(--surface-2); font-size: 17px; }
 .ct input { min-width: 0; padding: 10px 13px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); font: 400 14.5px var(--body, inherit); } .ct-in input { flex: 1; }
 .ct-set { display: grid; gap: 13px; max-width: 420px; margin: 0 auto; padding: 22px 4px; } .ct-set h4 { margin: 0; } .ct-set p { margin: 0; color: var(--ink-2); font-size: 14px; } .ct-set label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; } .ct-set input[name="c"] { font-family: var(--mono); text-transform: uppercase; } .ct-go { display: flex; gap: 14px; align-items: center; }
-@media (max-width: 760px) { .ct input { font-size: 16px; } .ct-list { height: min(52vh, 460px); } .ct-q button:nth-child(3) { display: none; } .ct-play { flex-wrap: wrap; } .ct-play .ct-rx { margin-left: 40px; } }
+@media (max-width: 760px) { .ct input { font-size: 16px; } .ct-q button:nth-child(3) { display: none; } .ct-play { flex-wrap: wrap; } .ct-play .ct-rx { margin-left: 40px; } }
 .ct .btn { margin: 0; }
+.ct-set { width: 100%; }

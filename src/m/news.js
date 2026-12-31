@@ -1,8 +1,8 @@
 /* ---------------- what's new ---------------- */
 // newest first; bump the first entry's id when adding updates so the dot shows again
 const UPDATES = [
-  { id: '2026-12-31e', date: 'Dec 31', items: [
-    ['Chat with your friends', 'Live and finished games have a Chat tab. Pick a name, start a room and send friends the code. It\'s private, the same room works for every game, and big late plays drop into the chat so everyone can react.'],
+  { id: '2026-12-31f', date: 'Dec 31', items: [
+    ['Chat with your friends', 'Live and finished games have a chat button at the top. It opens in its own panel with the score still showing, so the stats stay where they were. Pick a name, start a room and send friends the code. It\'s private, the same room works for every game, and big late plays drop into the chat so everyone can react.'],
   ] },
   { id: '2026-12-31d', date: 'Dec 31', items: [
     ['NBA Cup groups sort themselves', 'Open the NBA Cup tables and each group shuffles from A to Z into its real order by the tiebreakers. The group leader\'s edge glows, and the wild card team gets a gold Wild card stamp.'],
