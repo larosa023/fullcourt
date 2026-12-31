@@ -1,14 +1,15 @@
-/* ---------------- chat (its own panel, from a button on live and finished games) ----------------
-   A private room for you and your friends: one code, shared by whoever you like, and a thread for every game. Messages
-   are locked with a key made from the code before they leave (api/chat.mjs passes them on and keeps a week's worth).
-   Big late plays show up between the messages so everyone can react to them. */
+/* ---------------- chat (its own panel, from the More menu or the button on a game) ----------------
+   One room for everybody who uses Fullcourt; api/chat.mjs runs it and keeps a week's worth. Opened from a game, that
+   game's big late plays show up between the messages so people can react to them. */
 const CT_EMO = ['🔥', '😤', '😂', '💀', '👏'];
-const CT = { root: null, ws: null, gid: '', msgs: new Map(), n: 0, tries: 0, pick: '', d: null, sides: [], key: null, state: 'off' };
-const ctMe = () => LS_JSON('fc-chat');
-const ctSave = v => lsSet('fc-chat', v ? JSON.stringify(v) : null);
+const CT = { root: null, ws: null, you: '', list: new Map(), re: new Map(), n: 0, tries: 0, pick: '', d: null, sides: [], state: 'off' };
+const ctMe = () => { const v = LS_JSON('fc-chat') || {}; return /^[0-9a-f]{32}$/.test(v.k || '') ? v : { ...v, k: '' }; };
+const ctSave = v => lsSet('fc-chat', JSON.stringify(v));
 const ctHue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
 const ctClock = () => { const st = CT.d?.header?.competitions?.[0]?.status; return st?.type?.state === 'in' && st.period ? `${perLabel(st.period)} ${st.displayClock || ''}`.trim() : ''; };
-const ctTeam = () => { const s = CT.sides.find(s => String(s.id) === String(favId)); return s ? s.abbr : ''; };
+const ctGame = () => CT.sides.length ? `${CT.sides[0].abbr} @ ${CT.sides[1].abbr}` : '';
+const ctTeam = () => (favId && S.teams[favId]?.abbr) || '';
+const ctWhen = at => { const t = fmtTime(new Date(at).toISOString()); return Date.now() - at < 12 * 36e5 ? t : `${new Date(at).toLocaleDateString('en-US', { weekday: 'short' })} ${t}`; };
 
 // threes, go-ahead and tying baskets from the 4th quarter on
 function ctPlays() {
@@ -20,26 +21,23 @@ function ctPlays() {
   }
   return out.slice(-8);
 }
-// reactions are messages too: the last word from each person on each emoji counts
-function ctReacts() {
-  const m = new Map(), me = ctMe()?.me;
-  for (const { o } of [...CT.msgs.values()].sort((a, b) => a.id - b.id)) if (o?.k === 're') { const t = m.get(o.to) || m.set(o.to, new Map()).get(o.to), e = t.get(o.e) || t.set(o.e, new Set()).get(o.e); o.on ? e.add(o.u) : e.delete(o.u); }
-  return (id, always) => { const t = m.get(id), list = CT_EMO.map(e => [e, t?.get(e)?.size || 0, !!t?.get(e)?.has(me)]).filter(([e, n]) => n || CT.pick === id || (always && e !== '😂' && e !== '💀' && e !== '👏'));
-    return list.length ? `<div class="ct-rx">${list.map(([e, n, mine]) => `<button data-ctre="${esc(id)}|${e}" class="${mine ? 'me' : ''}" aria-pressed="${mine}">${e}${n ? ` ${n}` : ''}</button>`).join('')}</div>` : ''; };
+const ctMuted = () => new Set(ctMe().mute || []);
+function ctChips(id, always) {
+  const t = CT.re.get(id), list = CT_EMO.map((e, i) => [e, t?.get(e)?.size || 0, !!t?.get(e)?.has(CT.you), i]).filter(([, n, , i]) => n || CT.pick === id || (always && i < 2));
+  return list.length ? `<div class="ct-rx">${list.map(([e, n, mine]) => `<button data-ctre="${esc(id)}|${e}" class="${mine ? 'me' : ''}" aria-pressed="${mine}">${e}${n ? ` ${n}` : ''}</button>`).join('')}</div>` : '';
 }
 function ctList() {
-  const me = ctMe()?.me, rx = ctReacts();
-  const items = [...[...CT.msgs.values()].filter(m => m.o?.k === 'say').map(m => ({ at: m.at, m })), ...ctPlays().map(p => ({ at: p.at, p }))].sort((a, b) => a.at - b.at);
-  if (!items.some(x => x.m) && items.length < 2) return `${items.map(x => ctPlay(x.p, rx)).join('')}<p class="ct-none">Nobody has said anything about this game yet.</p>`;
-  return items.map(x => x.p ? ctPlay(x.p, rx) : ctMsg(x.m, me, rx)).join('');
+  const mute = ctMuted(), msgs = [...CT.list.values()].filter(m => !mute.has(m.u));
+  const items = [...msgs.map(m => ({ at: m.at, m })), ...ctPlays().map(p => ({ at: p.at, p }))].sort((a, b) => a.at - b.at);
+  return items.map(x => x.p ? ctPlay(x.p, ctChips) : ctMsg(x.m)).join('') + (msgs.length ? '' : CT.state === 'on' ? '<p class="ct-none">Nobody has said anything this week. Go first.</p>' : '');
 }
 function ctPlay({ id, p, tie, ahead }, rx) {
   const s = CT.sides.find(s => String(s.id) === String(p.team?.id)), sc = `${CT.sides[0].abbr} ${p.awayScore}, ${CT.sides[1].abbr} ${p.homeScore}`;
   return `<div class="ct-play" data-k="${esc(id)}">${s ? logo(s.abbr, 56) : ''}<div><b>${esc((p.text || '').replace(/\s*\([^)]*\)\s*$/, ''))}</b><small>${sc} · ${esc(perLabel(p.period?.number || 0))} ${esc(p.clock?.displayValue || '')}${tie ? ' · Tied' : ahead ? ' · Takes the lead' : ''}</small></div>${rx(id, true)}</div>`;
 }
-function ctMsg(m, me, rx) {
-  const o = m.o, mine = o.u === me, t = o.t && S.teams && Object.values(S.teams).find(x => x.abbr === o.t);
-  return `<div class="ct-m${mine ? ' mine' : ''}" data-k="m${m.id}"><i class="ct-av" style="--h:${ctHue(o.u)}">${esc((o.n || '?').trim()[0]?.toUpperCase() || '?')}</i><div class="ct-b"><div class="ct-n"><b>${mine ? 'You' : esc(o.n)}</b>${t ? `<em>${esc(o.t)}</em>` : ''}<small>${esc(o.c || fmtTime(new Date(m.at).toISOString()))}</small></div><button class="ct-x" data-ctpick="m${m.id}" title="React">${esc(o.x)}</button>${rx('m' + m.id)}</div></div>`;
+function ctMsg(m) {
+  const mine = m.u === CT.you, id = 'm' + m.id, open = CT.pick === id;
+  return `<div class="ct-m${mine ? ' mine' : ''}" data-k="${id}"><i class="ct-av" style="--h:${ctHue(m.u)}">${esc([...m.n][0]?.toUpperCase() || '?')}</i><div class="ct-b"><div class="ct-n"><b>${esc(m.n)}</b>${m.f ? `<em>${esc(m.f)}</em>` : ''}<small>${esc(ctWhen(m.at))}${m.g ? ` · ${esc(m.g)}${m.c ? ' ' + esc(m.c) : ''}` : ''}</small></div><button class="ct-x" data-ctpick="${id}" aria-expanded="${open}" title="React, mute or report">${esc(m.x)}</button>${ctChips(id)}${open ? `<div class="ct-act">${mine ? `<button data-ctdel="${m.id}">Delete</button>` : `<button data-ctmute="${esc(m.u)}|${esc(m.n)}">Mute ${esc(m.n)}</button><button data-ctrep="${m.id}">Report</button>`}</div>` : ''}</div></div>`;
 }
 const ctBox = () => CT.root && $('.ct-list', CT.root);
 function ctDraw(jump) {
@@ -50,7 +48,7 @@ function ctDraw(jump) {
   if (had.size && fresh.length < 6 && canMove()) fresh.forEach(x => x.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' }));
   if (low) box.scrollTop = box.scrollHeight;
   const pill = $('.ct-down', CT.root); if (pill) pill.hidden = low || !(fresh.length || !pill.hidden);
-  const n = $('.ct-here', CT.root); if (n) n.textContent = CT.state === 'on' ? `${CT.n} here` : CT.state === 'full' ? 'Room is full' : navigator.onLine === false ? 'No connection' : 'Connecting…';
+  const n = $('.ct-here', CT.root); if (n) n.textContent = CT.state === 'on' ? `${CT.n} here now` : navigator.onLine === false ? 'No connection' : 'Connecting…';
 }
 // an emoji floats up over the chat, on everyone's screen at once
 function ctBurst(e) {
@@ -60,70 +58,65 @@ function ctBurst(e) {
 
 /* the line to the room */
 const ctGone = () => !CT.root?.isConnected;
-async function ctOpen() {
-  const me = ctMe(), root = CT.root, gid = CT.gid; if (!me?.code) return;
-  const sy = await lazy('sync'), { id, key } = await sy.syKeysFor(me.code, 'fullcourt-chat-1'); if (ctGone() || CT.root !== root) return;
-  CT.key = key; CT.state = 'wait'; ctDraw();
-  const ws = CT.ws = new WebSocket(`${FC_API.replace(/^http/, 'ws')}/api/chat/${id}?g=${gid}`), read = async x => { let o = null; try { o = await sy.syOpen(key, x.d); } catch (e) {} return { id: x.id, at: x.at, o }; };
+function ctReact(to, e, u, on) { const t = CT.re.get(to) || CT.re.set(to, new Map()).get(to), s = t.get(e) || t.set(e, new Set()).get(e); on ? s.add(u) : s.delete(u); }
+function ctOpen() {
+  const me = ctMe(), root = CT.root; if (!me.name || !me.k) return;
+  CT.state = 'wait'; ctDraw();
+  const ws = CT.ws = new WebSocket(`${FC_API.replace(/^http/, 'ws')}/api/chat?k=${me.k}`);
   const beat = setInterval(() => { if (ctGone() || CT.ws !== ws) ws.close(); else if (ws.readyState === 1) ws.send('ping'); }, 20e3);
-  let got = false;
-  ws.onmessage = async e => {
+  ws.onmessage = e => {
     if (e.data === 'pong' || CT.ws !== ws) return; const m = JSON.parse(e.data);
-    if (m.t === 'all') { got = true; CT.tries = 0; const l = await Promise.all(m.list.map(read)); if (CT.ws !== ws) return; for (const x of l) CT.msgs.set(x.id, x); CT.n = m.n; CT.state = 'on'; ctDraw(!ctBox()?._seen); const b = ctBox(); if (b) b._seen = true; }
-    else if (m.t === 'm') { const x = await read(m); if (CT.ws !== ws) return; CT.msgs.set(x.id, x); ctDraw(x.o?.u === me.me && x.o?.k === 'say'); }
+    if (m.t === 'all') { const first = !CT.you; Object.assign(CT, { tries: 0, you: m.you, n: m.n, state: 'on', list: new Map(m.list.map(x => [x.id, x])), re: new Map() }); m.re.forEach(r => ctReact(...r, true)); ctDraw(first); }
+    else if (m.t === 'say') { CT.list.set(m.id, m); ctDraw(m.u === CT.you); }
+    else if (m.t === 're') { ctReact(m.to, m.e, m.u, m.on); ctDraw(); }
+    else if (m.t === 'gone') { CT.list.delete(m.id); ctDraw(); }
     else if (m.t === 'n') { CT.n = m.n; ctDraw(); }
-    else if (m.t === 'b') { const x = await read(m); ctBurst(x.o?.e); }
-    else if (m.t === 'slow') toast('Slow down a little');
+    else if (m.t === 'b') ctBurst(m.e);
+    else if (m.t === 'no') { toast(m.why); const f = $('.ct-in', root); if (f && !f.x.value && CT.last) f.x.value = CT.last; if (/name/.test(m.why)) ctSetup(root); }
   };
-  ws.onclose = () => { clearInterval(beat); if (CT.ws !== ws) return; CT.ws = null; if (ctGone()) return; CT.state = 'wait'; ctDraw(); CT.tries++; setTimeout(() => { if (!CT.ws && !ctGone() && CT.root === root) ctOpen(); }, Math.min(30e3, 800 * 2 ** CT.tries) * (got ? 1 : 1.5)); };
+  ws.onclose = () => { clearInterval(beat); if (CT.ws !== ws) return; CT.ws = null; if (ctGone()) return; CT.state = 'wait'; ctDraw(); CT.tries++; setTimeout(() => { if (!CT.ws && !ctGone() && CT.root === root) ctOpen(); }, Math.min(30e3, 800 * 2 ** CT.tries)); };
 }
-async function ctSend(o, t = 'm') {
-  if (CT.ws?.readyState !== 1) { toast('Not connected yet. Try again in a second'); return false; }
-  const sy = await lazy('sync'); CT.ws?.send(JSON.stringify({ t, d: await sy.syLock(CT.key, o) })); return true;
-}
+const ctHang = () => { const o = CT.ws; CT.ws = null; o?.close(); };
+function ctSend(o) { if (CT.ws?.readyState !== 1) { toast('Not connected yet. Try again in a second'); return false; } CT.ws.send(JSON.stringify(o)); return true; }
 
-function ctSetup(root, why) {
-  const me = ctMe() || {};
-  root.innerHTML = `<form class="ct-set"><h4>${why === 'name' ? 'Change your name' : 'A chat for you and your friends'}</h4>${why === 'name' ? '' : '<p>Start a room, then send the code to whoever you want in it. Only people with the code can read it.</p>'}
-    <label>Your name<input name="n" maxlength="20" autocomplete="nickname" value="${esc(me.name || '')}" placeholder="What friends call you"></label>
-    ${why === 'name' ? '<div class="ct-go"><button class="btn sm">Save</button><button class="link-btn" type="button" data-ctback>Cancel</button></div>' : `<label>Room code, if a friend sent one<input name="c" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX"></label>
-    <div class="ct-go"><button class="btn sm">Start or join</button></div>`}</form>`;
+function ctSetup(root) {
+  const me = ctMe();
+  root.innerHTML = `<form class="ct-set"><h4>${me.name ? 'Change your name' : 'Join the chat'}</h4><p>${me.name ? 'New messages use the new name.' : 'One chat for everyone on Fullcourt. Anyone can read what you post, so leave out anything private.'}</p>
+    <label>Your name<input name="n" maxlength="20" autocomplete="nickname" value="${esc(me.name || '')}" placeholder="What people will see"></label>
+    <div class="ct-go"><button class="btn sm">${me.name ? 'Save' : 'Join'}</button>${me.name && me.k ? '<button class="link-btn" type="button" data-ctback>Cancel</button>' : ''}</div></form>`;
 }
 function ctRoom(root) {
   const me = ctMe();
-  root.innerHTML = `<div class="ct-top"><span class="ct-here">Connecting…</span><button class="link-btn" data-ctinv>Invite</button><details class="ct-more"><summary aria-label="Room options">•••</summary><div><button data-ctname>Change your name</button><button data-ctleave>Leave this room</button></div></details></div>
+  root.innerHTML = `<div class="ct-top"><span class="ct-here">Connecting…</span><details class="ct-more"><summary aria-label="Chat options">•••</summary><div><button data-ctname>Change your name</button><button data-ctunmute>Unmute everyone</button></div></details></div>
     <div class="ct-wrap"><div class="ct-list" role="log" aria-live="polite"></div><button class="ct-down" data-ctdown hidden>New messages ↓</button></div>
     <form class="ct-in"><div class="ct-q">${CT_EMO.slice(0, 3).map(e => `<button type="button" data-ctq="${e}" aria-label="Send ${e} to everyone">${e}</button>`).join('')}</div><input name="x" maxlength="300" autocomplete="off" enterkeyhint="send" placeholder="Say something as ${esc(me.name)}…" aria-label="Message"><button class="btn sm">Send</button></form>`;
-  ctDraw(true); ctOpen();
+  CT.you = ''; ctDraw(true); ctOpen();
 }
-function drawChat(pane, d, sides, id) {
-  CT.d = d; CT.sides = sides;
-  if (CT.root && CT.root.parentElement === pane && CT.gid === String(id)) { ctDraw(); return; } // a live refresh: new plays only
-  const old = CT.ws; CT.ws = null; old?.close(); Object.assign(CT, { gid: String(id), msgs: new Map(), n: 0, tries: 0, pick: '', state: 'wait' });
+// d and sides: the game it was opened from, if any
+function drawChat(pane, d, sides) {
+  CT.d = d || null; CT.sides = sides || [];
+  if (CT.root && CT.root.parentElement === pane) { ctDraw(); return; } // a live refresh: new plays only
+  ctHang(); Object.assign(CT, { list: new Map(), re: new Map(), n: 0, tries: 0, pick: '', state: 'wait' });
   const root = CT.root = document.createElement('div'); root.className = 'ct'; pane.replaceChildren(root);
-  if (ctMe()?.code) ctRoom(root); else ctSetup(root);
-  root.addEventListener('submit', async e => {
+  const me = ctMe(); if (me.name && me.k) ctRoom(root); else ctSetup(root);
+  root.addEventListener('submit', e => {
     e.preventDefault(); const f = e.target;
-    if (f.matches('.ct-in')) { const x = f.x.value.trim(); if (!x) return; f.x.value = ''; const me = ctMe(); if (!await ctSend({ k: 'say', u: me.me, n: me.name, t: ctTeam(), x, c: ctClock() })) f.x.value = x; return; }
-    const name = f.n.value.trim(), me = ctMe() || {}; if (!name) { toast('Add your name first'); f.n.focus(); return; }
-    const sy = await lazy('sync'); let code = me.code;
-    if (f.c) { const typed = f.c.value.trim(); code = typed ? sy.syCode(typed) : [...crypto.getRandomValues(new Uint8Array(16))].map(x => sy.SY_ABC[x % 32]).join(''); if (!code) { toast('A room code is 16 letters and numbers'); return; } }
-    const start = !me.code && !f.c?.value.trim();
-    ctSave({ code, name, me: me.me || [...crypto.getRandomValues(new Uint8Array(6))].map(x => x.toString(16).padStart(2, '0')).join('') });
-    const o = CT.ws; CT.ws = null; o?.close(); ctRoom(root); if (start) toast('Room started. Tap Invite to send friends the code');
+    if (f.matches('.ct-in')) { const x = f.x.value.trim(); if (x && ctSend({ t: 'say', n: ctMe().name, f: ctTeam(), x, c: ctClock(), g: ctGame() })) { CT.last = x; f.x.value = ''; } return; }
+    const name = f.n.value.trim(), me = ctMe(); if (!name) { toast('Add your name first'); f.n.focus(); return; }
+    ctSave({ name, k: me.k || [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join(''), mute: me.mute || [] });
+    ctHang(); ctRoom(root);
   });
-  root.addEventListener('click', async e => {
+  root.addEventListener('click', e => {
     const on = q => e.target.closest(`[${q}]`); let b;
-    if ((b = on('data-ctq'))) { ctBurst(b.dataset.ctq); ctSend({ e: b.dataset.ctq }, 'b'); springIn(b); }
-    else if ((b = on('data-ctre'))) { const [to, em] = b.dataset.ctre.split('|'), me = ctMe(); CT.pick = ''; if (!b.classList.contains('me')) ctBurst(em); ctSend({ k: 're', u: me.me, to, e: em, on: !b.classList.contains('me') }); }
+    if ((b = on('data-ctq'))) { if (ctSend({ t: 'b', e: b.dataset.ctq })) ctBurst(b.dataset.ctq); springIn(b); }
+    else if ((b = on('data-ctre'))) { const [to, em] = b.dataset.ctre.split('|'), add = !b.classList.contains('me'); CT.pick = ''; if (ctSend({ t: 're', to, e: em, on: add }) && add) ctBurst(em); ctDraw(); }
     else if ((b = on('data-ctpick'))) { CT.pick = CT.pick === b.dataset.ctpick ? '' : b.dataset.ctpick; ctDraw(); }
     else if (on('data-ctdown')) { const l = ctBox(); on('data-ctdown').hidden = true; l.scrollTo({ top: l.scrollHeight, behavior: canMove() ? 'smooth' : 'auto' }); }
-    else if (on('data-ctinv')) {
-      const code = (await lazy('sync')).syShow(ctMe().code), text = `Join my Fullcourt chat: open https://larosa023.github.io/fullcourt/, tap a live game, then the chat button at the top, and enter ${code}`;
-      try { if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); toast(`Invite copied. The code is ${code}`); } } catch (x) { if (x?.name !== 'AbortError') toast(`Send friends this code: ${code}`); }
-    }
-    else if (on('data-ctname')) { const o = CT.ws; CT.ws = null; o?.close(); ctSetup(root, 'name'); }
+    else if ((b = on('data-ctdel'))) ctSend({ t: 'del', id: +b.dataset.ctdel });
+    else if ((b = on('data-ctrep'))) { if (ctSend({ t: 'rep', id: +b.dataset.ctrep })) { CT.list.delete(+b.dataset.ctrep); ctDraw(); toast('Reported, and hidden for you'); } }
+    else if ((b = on('data-ctmute'))) { const [u, n] = [b.dataset.ctmute.slice(0, 12), b.dataset.ctmute.slice(13)], me = ctMe(); ctSave({ ...me, mute: [...new Set([...(me.mute || []), u])].slice(-200) }); CT.pick = ''; ctDraw(); toast(`${n} is muted`); }
+    else if (on('data-ctunmute')) { ctSave({ ...ctMe(), mute: [] }); $('.ct-more', root).open = false; ctDraw(); toast('Nobody is muted'); }
+    else if (on('data-ctname')) { ctHang(); ctSetup(root); }
     else if (on('data-ctback')) ctRoom(root);
-    else if ((b = on('data-ctleave'))) { if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Tap again to leave'; return; } const me = ctMe(); ctSave({ name: me.name, me: me.me }); const o = CT.ws; CT.ws = null; o?.close(); CT.msgs.clear(); ctSetup(root); }
   });
 }

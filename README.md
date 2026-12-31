@@ -103,7 +103,7 @@ The signing key is made on first use and never leaves the service.
 
 ### The service (`api/`)
 
-GitHub Pages only serves files, so what needs a server runs as one Cloudflare Worker, `fullcourt-api` (free plan): phone alerts, sync between devices (`sync.mjs`), the private chat rooms (`chat.mjs`) and the two scoreboards. Its address is `FC_API` in `src/core.js`. Data lives in Durable Objects (one for alerts, one per sync code, one per chat room). It isn't deployed by a push: after changing `api/`, run `npx wrangler deploy` in that folder, or upload the same modules through the Cloudflare API. The health check tries sync and alerts every 6 hours.
+GitHub Pages only serves files, so what needs a server runs as one Cloudflare Worker, `fullcourt-api` (free plan): phone alerts, sync between devices (`sync.mjs`), the chat everyone shares (`chat.mjs`) and the two scoreboards. Its address is `FC_API` in `src/core.js`. Data lives in Durable Objects (one for alerts, one per sync code, one for the chat). It isn't deployed by a push: after changing `api/`, run `npx wrangler deploy` in that folder, or upload the same modules through the Cloudflare API. The health check tries sync and alerts every 6 hours.
 
 ## Discord bot
 

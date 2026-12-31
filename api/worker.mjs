@@ -1,9 +1,9 @@
 // The Fullcourt service (Cloudflare Workers): the few things a website on GitHub Pages can't do by itself.
 //   /api/push/key|status|subscribe|unsubscribe|test   phone alerts with Fullcourt closed (api/push/)
 //   /api/sync                                         sync between your devices (api/sync.mjs)
-//   /api/chat/<room>?g=<game>                         the private chat rooms (WebSocket, api/chat.mjs)
+//   /api/chat                                         the chat, one room for everybody (WebSocket, api/chat.mjs)
 //   /api/scores, /api/game                            small JSON scoreboards for the Mantel widget
-// Each kind of data lives in its own Durable Object: one for the alerts, one per sync code, one per chat room.
+// Each kind of data lives in its own Durable Object: one for the alerts, one per sync code, one for the chat.
 import { DurableObject } from 'cloudflare:workers';
 import { vapid, cleanSub, saveSub, subKey, sendTest, status, check } from './push/service.mjs';
 import { handle, MAX } from './sync.mjs';
@@ -82,8 +82,7 @@ async function route(req, env) {
     if (!/^[0-9a-f]{64}$/.test(String(b?.id || ''))) return json({ ok: false, error: 'Which copy?' }, 400);
     return one(env.SYNC, b.id).fetch(new Request(req.url, { method: 'POST', body: text }));
   }
-  const room = /^\/api\/chat\/([0-9a-f]{64})$/.exec(p);
-  if (room) return !origin ? json({ ok: false, error: 'Not from here.' }, 403) : one(env.ROOM, room[1]).fetch(req);
+  if (p === '/api/chat') return !origin ? json({ ok: false, error: 'Not from here.' }, 403) : one(env.ROOM, 'everyone').fetch(req);
   return json({ ok: false, error: 'Not found' }, 404);
 }
 
