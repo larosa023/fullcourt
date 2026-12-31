@@ -528,12 +528,15 @@ function sideFit() {
 }
 const sideSoon = () => { if (!sideDue) sideDue = requestAnimationFrame(() => { sideDue = 0; sideTabs(); }); };
 $('#sideTabs')?.addEventListener('click', e => {
-  const b = e.target.closest('[data-sidetab]'); if (!b || b.getAttribute('aria-pressed') === 'true') return;
+  const b = e.target.closest('[data-sidetab]'); if (!b) return;
+  if (e.detail) b.blur(); // a mouse click leaves no ring behind; the keyboard keeps its focus
+  if (b.getAttribute('aria-pressed') === 'true') return;
   const btns = $$('[data-sidetab]', b.parentElement), dir = btns.indexOf(b) > btns.findIndex(x => x.getAttribute('aria-pressed') === 'true') ? 1 : -1;
   lsSet('fc-side-tab', b.dataset.sidetab); sideTabs(); $('#sideBody').scrollTop = 0;
   const p = $('#' + b.dataset.sidetab);
   if (p && canMove()) p.animate([{ opacity: 0, transform: 'translateX(' + dir * 14 + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.9,.25,1)' });
 });
+$('#sideBody')?.addEventListener('click', e => { const b = e.target.closest('.seg button'); if (b && e.detail) b.blur(); });
 if ($('#sideBody')) {
   new MutationObserver(sideSoon).observe($('#sideBody'), { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'] });
   new MutationObserver(sideSoon).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });

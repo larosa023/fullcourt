@@ -348,7 +348,11 @@ table.odds-t { width: 100%; border-collapse: collapse; font-size: 13.5px; table-
   .side-card { position: sticky; top: calc(112px + env(safe-area-inset-top, 0px)); height: 100%; max-height: calc(100vh - 132px - env(safe-area-inset-top, 0px)); display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px 14px; }
   .side .side-tabs { display: flex; flex: none; margin-bottom: 12px; }
   .side .side-tabs[hidden] { display: none; }
-  .side-tabs button { flex: 1; padding: 6px 8px; font-size: 12.5px; }
+  /* the four tabs always fit: each gets the same padding round its name and shares out the room left, and a name
+     only shortens (with …) if the card is very narrow */
+  .side .side-tabs button { flex: 1 1 auto; min-width: 0; padding: 6px 6px; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; }
+  /* the keyboard ring sits inside the pill, where the card can't clip it */
+  .side .seg button:focus-visible { outline-offset: -2px; }
   .side-body { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; margin-right: -8px; padding-right: 8px; }
   .side-body > .panel { background: none; border: 0; border-radius: 0; padding: 0; }
   .side-body > .panel:not(.on) { display: none; }
@@ -356,7 +360,7 @@ table.odds-t { width: 100%; border-collapse: collapse; font-size: 13.5px; table-
   .side-body > .panel > h3 > span:first-child { display: none; }
   /* the panel's link sits on the same row as its East/West or team switch, when there is one */
   .side-body > .panel { position: relative; }
-  .side-body > :is(#racePanel, #newsPanel:has(> #newsSeg:not([hidden]))) > h3 { position: absolute; right: 0; top: 9px; margin: 0; min-height: 0; z-index: 1; }
+  .side-body > :is(#racePanel, #newsPanel:has(> #newsSeg:not([hidden]))) > h3 { position: absolute; right: 12px; top: 9px; margin: 0; min-height: 0; z-index: 1; }
   .side-body .fd.lead img { aspect-ratio: 640 / 300; }
   /* the card shows the whole conference and every story; it ends where its tab ends, never past the games */
   .side-body #miniStd .mini-x { display: grid; }
