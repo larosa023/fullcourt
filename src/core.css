@@ -336,6 +336,27 @@ table.odds-t { width: 100%; border-collapse: collapse; font-size: 13.5px; table-
 /* sidebar */
 .side { display: grid; gap: 16px; position: sticky; top: calc(76px + env(safe-area-inset-top, 0px)); }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; min-width: 0; }
+/* on a wide screen the sidebar is one card with a tab for each panel, held to the height of the games beside it
+   (and to the window, since it stays in place as you scroll); on narrower screens the panels stack as before */
+.side-tabs { display: none; }
+@media (max-width: 1080px) { .side-card, .side-body { display: contents; } }
+@media (min-width: 1081px) {
+  .scores-grid { align-items: stretch; }
+  .scores-grid > .side { display: block; position: relative; top: auto; contain: size; min-height: 460px; }
+  .side-card[hidden] { display: none; }
+  .side-card { position: sticky; top: calc(112px + env(safe-area-inset-top, 0px)); height: 100%; max-height: calc(100vh - 132px - env(safe-area-inset-top, 0px)); display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px 14px; }
+  .side-tabs { display: flex; flex: none; margin-bottom: 12px; }
+  .side-tabs[hidden] { display: none; }
+  .side-tabs button { flex: 1; padding: 6px 8px; font-size: 12.5px; }
+  .side-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; margin-right: -8px; padding-right: 8px; }
+  .side-body > .panel { background: none; border: 0; border-radius: 0; padding: 0; }
+  .side-body > .panel:not(.on) { display: none; }
+  .side-body > .panel > h3 { justify-content: flex-end; margin-bottom: 6px; min-height: 18px; }
+  .side-body > .panel > h3 > span:first-child { display: none; }
+  .side-body .fd.lead img { aspect-ratio: 640 / 300; }
+  .side-body .fd img { width: 56px; height: 56px; }
+  .side-body .fd b { -webkit-line-clamp: 2; }
+}
 .panel h3 { margin: 0 0 10px; display: flex; justify-content: space-between; align-items: center; }
 .panel h3 span { font-family: var(--display); font-stretch: 72%; font-weight: 800; text-transform: uppercase; font-size: 17px; }
 .link-btn { font-size: 12.5px; font-weight: 600; color: var(--accent); }

@@ -503,6 +503,35 @@ function applyHome() {
   const o = homeOrder();
   for (const list of [o.main, o.side]) { const els = list.map(k => $(HOME_EL[k])).filter(Boolean); els.forEach(el => el.parentElement.append(el)); }
 }
+/* the Scores sidebar on a wide screen: one card with a tab for each panel that's switched on and has something to
+   show, in the order set in Settings. The tab you pick is remembered */
+const SIDE = { racePanel: ['race', 'Standings'], newsPanel: ['news', 'News'], pickPanel: ['picks', "Pick'em"], outPanel: ['out', "Who's out"] };
+let sideKey = '', sideDue = 0;
+function sideTabs() {
+  const body = $('#sideBody'), seg = $('#sideTabs'), card = $('#sideCard'); if (!body || !seg || !card) return;
+  const cl = document.documentElement.classList, all = $$(':scope > .panel', body);
+  const list = all.filter(p => SIDE[p.id] && !p.hidden && !cl.contains('no-' + SIDE[p.id][0]) && !(cl.contains('no-scores') && p.id !== 'outPanel'));
+  const on = list.find(p => p.id === lsGet('fc-side-tab')) || list[0];
+  all.forEach(p => p.classList.toggle('on', p === on));
+  card.hidden = !list.length; seg.hidden = list.length < 2;
+  const key = list.map(p => p.id).join();
+  if (key !== sideKey) { sideKey = key; seg.innerHTML = '<span class="knob"></span>' + list.map(p => `<button data-sidetab="${p.id}">${SIDE[p.id][1]}</button>`).join(''); }
+  $$('[data-sidetab]', seg).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.sidetab === on?.id)));
+  placeKnob(seg);
+}
+const sideSoon = () => { if (!sideDue) sideDue = requestAnimationFrame(() => { sideDue = 0; sideTabs(); }); };
+$('#sideTabs')?.addEventListener('click', e => {
+  const b = e.target.closest('[data-sidetab]'); if (!b || b.getAttribute('aria-pressed') === 'true') return;
+  const btns = $$('[data-sidetab]', b.parentElement), dir = btns.indexOf(b) > btns.findIndex(x => x.getAttribute('aria-pressed') === 'true') ? 1 : -1;
+  lsSet('fc-side-tab', b.dataset.sidetab); sideTabs(); $('#sideBody').scrollTop = 0;
+  const p = $('#' + b.dataset.sidetab);
+  if (p && canMove()) p.animate([{ opacity: 0, transform: 'translateX(' + dir * 14 + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.9,.25,1)' });
+});
+if ($('#sideBody')) {
+  new MutationObserver(sideSoon).observe($('#sideBody'), { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'] });
+  new MutationObserver(sideSoon).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  addEventListener('resize', () => placeKnob($('#sideTabs')));
+}
 function toast(msg) {
   const t = $('#toast'); t.textContent = msg; t.classList.add('on');
   clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), 2600);
@@ -3313,7 +3342,7 @@ function saveImage({ blob, name }) {
   toast('Image saved to your downloads');
 }
 
-const NEWS_LATEST = '2026-12-31g'; // must match the first entry in m/news.js
+const NEWS_LATEST = '2026-12-31h'; // must match the first entry in m/news.js
 const NEWS_KEY = 'fc-news-seen';
 function markNews() { $$('.news-dot').forEach(d => { d.hidden = lsGet(NEWS_KEY) === NEWS_LATEST; }); }
 
@@ -4834,7 +4863,7 @@ function boot() {
 renderLeadChips();
 renderMini();
 renderFavLink();
-applyHome();
+applyHome(); sideTabs();
 go(location.hash.slice(1) || 'scores', false);
 wireDrag();
 placeKnobs($$('.seg'));

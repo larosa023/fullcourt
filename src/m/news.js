@@ -1,6 +1,9 @@
 /* ---------------- what's new ---------------- */
 // newest first; bump the first entry's id when adding updates so the dot shows again
 const UPDATES = [
+  { id: '2026-12-31h', date: 'Dec 31', items: [
+    ['A tidier sidebar', 'On a computer, the Scores page sidebar is now one card with tabs for Standings, News, Pick\'em and Who\'s out, and it ends level with the games beside it instead of running far below them. Fullcourt remembers the tab you picked. News uses smaller pictures, with two lines for each story.'],
+  ] },
   { id: '2026-12-31g', date: 'Dec 31', items: [
     ['One chat for everyone', 'Everybody on Fullcourt now shares one chat. Open it from the menu (More on a computer) or the chat button at the top of a live or finished game. Pick a name and you\'re in. Tap a message to react, mute or report.'],
   ] },
