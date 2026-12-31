@@ -43,3 +43,6 @@
 .sm-b i.na { opacity: .4; } .sm-b i.na::after { display: none; }
 @media (max-width: 600px) { .sm-sel { max-width: 200px; } .sm-hf { width: 64px; height: 64px; } .sm-z tbody th { white-space: normal; font-size: 12px; } }
 .sm-share { width: 34px; height: 34px; flex: none; order: 3; margin-left: auto; }
+.sm-bar { display: block; height: 4px; margin-top: 4px; border-radius: 99px; background: var(--surface-2); overflow: hidden; max-width: 220px; }
+.sm-bar i { display: block; height: 100%; border-radius: inherit; background: color-mix(in oklab, var(--accent) 70%, var(--surface-2)); transform-origin: left; }
+.sm-list li:first-child .sm-bar i { background: var(--accent); }

@@ -49,3 +49,6 @@ button.cup-m:hover { border-color: color-mix(in oklab, var(--accent) 50%, var(--
   .cup-tree { grid-template-columns: repeat(5, 210px); margin: 0 -16px; padding: 0 16px 4px; }
   .cup-t td, .cup-t th { padding-left: 8px; padding-right: 8px; }
 }
+.cup-wc { margin-left: 6px; font-family: var(--mono); font-size: 9.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #7a5c00; border: 1.5px solid #C9A227; border-radius: 4px; padding: 0 4px; line-height: 14px; background: color-mix(in oklab, #C9A227 18%, var(--surface)); white-space: nowrap; }
+:root[data-theme="dark"] .cup-wc, .dark .cup-wc { color: #e8c860; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cup-wc { color: #e8c860; } }

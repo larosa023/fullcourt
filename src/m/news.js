@@ -1,6 +1,13 @@
 /* ---------------- what's new ---------------- */
 // newest first; bump the first entry's id when adding updates so the dot shows again
 const UPDATES = [
+  { id: '2026-12-31d', date: 'Dec 31', items: [
+    ['NBA Cup groups sort themselves', 'Open the NBA Cup tables and each group shuffles from A to Z into its real order by the tiebreakers. The group leader\'s edge glows, and the wild card team gets a gold Wild card stamp.'],
+    ['New moves sweep in', 'The newest trades and signings in Moves slide in one after another with a quick sweep of the team\'s colour.'],
+    ['Depth chart fills in', 'On a team page, players drop into their depth chart slots from point guard down, starters first, and anyone who\'s out fades back as their injury tag pops in.'],
+    ['Closest matches fill up', 'Similar players now shows a match bar for each player. The bars fill to their score with the numbers counting up, best match first.'],
+    ['The week is dealt in', 'This week deals each day\'s games in like cards, one day after another.'],
+  ] },
   { id: '2026-12-31c', date: 'Dec 31', items: [
     ['News on the Scores page', 'Headlines from ESPN beside the games (under them on a phone), for the whole league or just your team. Move it or switch it off in Settings.'],
     ['Sync between your devices', 'Settings → Sync between devices gives you a code. Enter it on your phone and your bets, stars, teams, picks and saved filters stay the same everywhere. No account, and your data is locked before it leaves your device.'],

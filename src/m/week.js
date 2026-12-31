@@ -28,10 +28,20 @@ async function openWeek() {
       ${days.map(([d, list]) => `<section class="wk-day"><div class="wk-h"><b>${d === S.today ? 'Today' : d === addDays(S.today, 1) ? 'Tomorrow' : esc(fmtDay(d, { weekday: 'long' }))}</b><span>${esc(fmtDay(d, { month: 'short', day: 'numeric' }))} · ${list.length ? plural(list.length, 'game') : 'No games'}</span></div>${list.map(row).join('')}</section>`).join('')}
     </div>`;
     const seg = $('.wk-seg', sheet.body); if (seg) requestAnimationFrame(() => placeKnob(seg));
+    weekIn(sheet.body);
   };
   sheet.body.addEventListener('click', e => {
     if (e.target.closest('[data-wkall]')) { mine = false; draw(); }
     if (e.target.closest('[data-wkmine]')) { mine = true; draw(); }
   });
   draw();
+}
+// each day's games are dealt in like cards, one day after another (and again when you switch to your team)
+function weekIn(body) {
+  if (!canMove()) return;
+  $$('.wk-day', body).forEach((day, n) => {
+    const d0 = 160 + n * 200;
+    const h = $('.wk-h', day); if (h) h.animate([{ opacity: 0, transform: 'translateX(-12px)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: d0, fill: 'backwards' });
+    $$('.wk-g', day).forEach((g, i) => { const k = Math.min(i, 6); g.animate([{ opacity: 0, transform: `translate(${50 - k * 8}px,-26px) rotate(${7 - k * 3}deg)` }, { opacity: 1, transform: 'rotate(-1deg)', offset: .75 }, { opacity: 1, transform: 'none' }], { duration: 460, delay: d0 + 100 + k * 70, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' }); });
+  });
 }

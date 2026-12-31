@@ -82,11 +82,12 @@ async function fillSimilar(car, id) {
       </div>
       <div class="sm-me"><b>${esc(name)}</b><span>${when(target)}</span><span>${line(target)}</span></div>
       <ol class="sm-list">${list.map(({ c, d }, i) => { const n = nm(c.p), e = n[2];
-        return `<li><button class="sm-r" data-smi="${i}"><span class="sm-n">${i + 1}</span>${face(e, n[1], 'sm-f', 80)}<span class="sm-t"><b>${esc(n[1])}</b><small>${when(c)}</small><small>${line(c)}</small></span><span class="sm-s" title="How close, out of 100"><b>${smScore(d)}</b><small>match</small></span></button></li>`; }).join('')}</ol>
+        return `<li><button class="sm-r" data-smi="${i}"><span class="sm-n">${i + 1}</span>${face(e, n[1], 'sm-f', 80)}<span class="sm-t"><b>${esc(n[1])}</b><small>${when(c)}</small><small>${line(c)}</small><span class="sm-bar" aria-hidden="true"><i style="width:${smScore(d)}%"></i></span></span><span class="sm-s" title="How close, out of 100"><b>${smScore(d)}</b><small>match</small></span></button></li>`; }).join('')}</ol>
       <p class="sm-note">Each season is measured against its own league (so eras compare fairly) on 13 numbers: scoring, rebounding, passing, steals, blocks, turnovers, shooting efficiency, three-point and free-throw rates, usage, box plus-minus, Win Shares per 48 and minutes. A season counts with 20+ games at 12+ minutes. Tap a player for a side by side. From Basketball-Reference, updated weekly.</p>
     </div>`;
     $$('.seg', box).forEach(placeKnob);
     box._list = list; box._target = target;
+    similarIn(box);
   };
   box.addEventListener('click', e => {
     const er = e.target.closest('button[data-smera]'); if (er) { e.stopPropagation(); era = er.dataset.smera; lsSet('fc-sim-era', era === 'all' ? null : era); draw(); return; }
@@ -124,3 +125,21 @@ function smSide(D, me, a, b, d, career, myName) {
 }
 
 const smShareLabel = () => (!isTouch && navigator.clipboard?.write && 'ClipboardItem' in window) ? 'Copy as image' : 'Share as image';
+// each match bar fills to its score with the number counting up, best match first, and the best one pops
+function similarIn(box) {
+  if (!canMove()) return;
+  const all = [], counts = [];
+  $$('.sm-list li', box).forEach((li, n) => {
+    const d = 120 + Math.min(n, 6) * 160, bar = $('.sm-bar i', li), b = $('.sm-s b', li);
+    if (bar) all.push(bar.animate([{ transform: 'scaleX(0)' }, { transform: 'none' }], { duration: 900, delay: d, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
+    if (b && /^\d+$/.test(b.textContent)) counts.push([b, +b.textContent, d]);
+  });
+  const best = $('.sm-list li .sm-s b', box); if (best) all.push(best.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.25)', offset: .4 }, { transform: 'scale(1)' }], { duration: 520, delay: 1000 }));
+  all.forEach(a => a.pause());
+  counts.forEach(([b]) => { b.textContent = '0'; });
+  whenSeen($('.sm-list', box) || box, () => {
+    all.forEach(a => a.play());
+    const t0 = performance.now();
+    counts.forEach(([b, to, d]) => { const step = t => { if (!b.isConnected) return; const p = Math.max(0, Math.min(1, (t - t0 - d) / 900)); b.textContent = String(p < 1 ? Math.round(to * (1 - (1 - p) ** 3)) : to); if (p < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); });
+  });
+}

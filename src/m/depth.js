@@ -75,4 +75,21 @@ async function fillDepth(box, id, evs, athletes, injP) {
       <div class="dc-ps hs drag-x" data-drag>${r.ids.map(k => pill(k, r.starters.has(k))).join('')}</div></div>`).join('')}</div>`;
   box.hidden = false;
   wireDrag(box);
+  depthIn(box);
+}
+// the first time a depth chart shows, players drop into their slots row by row from point guard down, starters
+// first, and anyone who's out fades back as their injury tag pops in
+function depthIn(box) {
+  if (box._dcIn || !canMove()) return; box._dcIn = 1;
+  const all = [];
+  $$('.dc-row', box).forEach((row, r) => $$('.dc-p', row).slice(0, 5).forEach((p, c) => {
+    const d = 120 + r * 130 + c * 260, out = p.classList.contains('out');
+    all.push(p.animate(out
+      ? [{ opacity: 0, transform: 'translateY(-22px) scale(.92)' }, { opacity: 1, transform: 'translateY(2px)', offset: .25 }, { opacity: 1, transform: 'none', offset: .45 }, { opacity: 1, offset: .7 }, { opacity: .55, transform: 'none' }]
+      : [{ opacity: 0, transform: 'translateY(-22px) scale(.92)' }, { opacity: 1, transform: 'translateY(2px)', offset: .7 }, { opacity: 1, transform: 'none' }],
+      { duration: out ? 1600 : 460, delay: d, easing: 'cubic-bezier(.3,.8,.4,1)', fill: 'backwards' }));
+    const tag = out && $('.inj-red', p); if (tag) all.push(tag.animate([{ opacity: 0, transform: 'scale(2)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: d + 1100, easing: 'ease-out', fill: 'backwards' }));
+  }));
+  all.forEach(a => a.pause());
+  whenSeen(box, () => all.forEach(a => a.play()));
 }

@@ -5,7 +5,7 @@ async function renderMoves() {
   let list;
   try { list = await loadMoves(); } catch (e) { body.innerHTML = `<div class="empty"><b>Moves didn't load</b>The feed may be busy.<br><button class="btn" data-retry="teams">Try again</button></div>`; return; }
   if (S.teamsMode !== 'moves') return;
-  let kind = S.moveKind || 'all', team = S.moveTeam || 'all', n = 40;
+  let kind = S.moveKind || 'all', team = S.moveTeam || 'all', n = 40, first = true;
   const teams = [...new Map(list.filter(t => t.team).map(t => [t.team.id, t.team])).values()].sort((a, b) => a.abbreviation.localeCompare(b.abbreviation));
   const counts = k => list.filter(t => (k === 'all' || moveKind(t.description) === k) && (team === 'all' || t.team?.id === team)).length;
   const draw = () => {
@@ -16,6 +16,7 @@ async function renderMoves() {
       <div class="card mvs-list">${shown.length ? shown.slice(0, n).map(t => moveRow(t)).join('') : '<p class="tx-none">No moves match.</p>'}</div>
       ${shown.length > n ? `<div class="btn-row" style="justify-content:center"><button class="btn ghost" data-mvmore>Show more</button></div>` : ''}`;
     wireDrag(body);
+    if (first) { first = false; movesIn(body, shown); }
   };
   body.onclick = e => {
     const k = e.target.closest('[data-mvkind]'); if (k) { kind = S.moveKind = k.dataset.mvkind; n = 40; keepScroll(draw); return; }
@@ -24,4 +25,13 @@ async function renderMoves() {
   };
   const keepScroll = f => { const xs = $$('.mvs-f', body).map(x => x.scrollLeft); f(); $$('.mvs-f', body).forEach((x, i) => { x.scrollLeft = xs[i] || 0; }); };
   draw();
+}
+// when Moves opens, the newest moves slide in one after another, each with a quick sweep of its team's colour
+function movesIn(body, shown) {
+  if (!canMove()) return;
+  $$('.mvs-list .mv-row', body).slice(0, 8).forEach((r, n) => {
+    const sw = document.createElement('i'); sw.className = 'mv-sw'; sw.style.setProperty('--c', shown[n]?.team ? teamColor(shown[n].team.id) : 'var(--accent)'); r.append(sw);
+    [...r.children].filter(x => x !== sw).forEach(x => x.animate([{ opacity: 0, transform: 'translateX(-34px)' }, { opacity: 1, transform: 'none' }], { duration: 480, delay: 160 + n * 140, easing: 'cubic-bezier(.2,.9,.25,1)', fill: 'backwards' }));
+    sw.animate([{ transform: 'translateX(-100%)' }, { transform: 'translateX(100%)' }], { duration: 700, delay: 120 + n * 140, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'backwards' }).onfinish = () => sw.remove();
+  });
 }

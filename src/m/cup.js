@@ -60,7 +60,7 @@ const rankTeams = (list, prev) => [...list].sort((a, b) => b.w - a.w || a.l - b.
 /* ---------- render ---------- */
 const tName = ab => Object.values(S.teams).find(t => t.abbr === ab)?.short || ab;
 let cupBusy = false;
-async function renderCup(wrap) {
+async function renderCup(wrap, refresh) {
   if (cupBusy) return; cupBusy = true;
   try {
     const [days, prev] = await Promise.all([Promise.all([...CUP.groupDays, ...CUP.koDays].map(d => cupDay(d).catch(() => []))), loadPrev()]);
@@ -83,7 +83,7 @@ async function renderCup(wrap) {
       <table class="std cup-t"><thead><tr><th>Team</th><th>W-L</th><th>Diff</th><th>Pts</th></tr></thead><tbody>${g.rows.map((r, i) => {
         const z = i === 0 ? 'po' : wcSet.has(r.ab) ? 'pi' : '';
         const t = Object.values(S.teams).find(x => x.abbr === r.ab);
-        return `<tr${t ? ` data-team="${t.id}"` : ''}${t?.id === favId ? ' class="fav-row"' : ''}><td><div class="team-cell"><i class="zone ${z}"></i><span class="seed">${i + 1}</span>${logo(r.ab, 56)}<b>${esc(tName(r.ab))}</b><span class="ab">${esc(r.ab)}</span>${r.live ? '<i class="dot on" title="Playing a Cup game now"></i>' : ''}</div></td>
+        return `<tr${t ? ` data-team="${t.id}"` : ''}${t?.id === favId ? ' class="fav-row"' : ''}><td><div class="team-cell"><i class="zone ${z}"></i><span class="seed">${i + 1}</span>${logo(r.ab, 56)}<b>${esc(tName(r.ab))}</b><span class="ab">${esc(r.ab)}</span>${r.live ? '<i class="dot on" title="Playing a Cup game now"></i>' : ''}${i && wcSet.has(r.ab) ? '<span class="cup-wc">Wild card</span>' : ''}</div></td>
           <td>${r.w}-${r.l}</td><td class="${r.pd > 0 ? 'strk-w' : r.pd < 0 ? 'strk-l' : ''}">${r.pd > 0 ? '+' : ''}${r.pd}</td><td>${r.pts}</td></tr>`;
       }).join('')}</tbody></table></div>`;
     const confHTML = c => `<div class="cup-conf"><h2 class="h-display">${c}</h2><div class="cup-gs">${groups.filter(g => g.name.startsWith(c)).map(tbl).join('')}</div></div>`;
@@ -120,7 +120,29 @@ async function renderCup(wrap) {
     wrap.classList.remove('tbl-wrap', 'drag-x'); wrap.removeAttribute('data-drag');
     wrap.innerHTML = `<div class="cup">${head}<div class="cup-confs">${CUP_CONFS.map(confHTML).join('')}</div>${legend}${bracket}</div>`;
     dragScroll($('.cup-tree', wrap));
+    if (!refresh) cupIn(wrap);
   } finally { cupBusy = false; }
 }
 // keep it fresh while it's open on a Cup night
-setInterval(() => { if (!document.hidden && S.view === 'standings' && S.stdConf === 4) { const w = $('#stdWrap'); if (w) renderCup(w); } }, 60e3);
+setInterval(() => { if (!document.hidden && S.view === 'standings' && S.stdConf === 4) { const w = $('#stdWrap'); if (w) renderCup(w, true); } }, 60e3);
+// when the Cup tables open, each group starts in A-to-Z order and shuffles into its real order by the tiebreakers,
+// then the leader's edge glows and the wild card stamps in. The one-minute refresh doesn't replay it.
+function cupIn(wrap) {
+  if (!canMove()) return;
+  for (const tb of $$('.cup-t tbody', wrap)) {
+    const rows = $$('tr', tb); if (rows.length < 2) continue;
+    const ab = r => $('.ab', r)?.textContent || '', alpha = rows.map(ab).sort(), h = rows[0].offsetHeight || 40;
+    const all = [];
+    rows.forEach((r, i) => {
+      const dy = (alpha.indexOf(ab(r)) - i) * h;
+      r.style.position = 'relative'; r.style.zIndex = String(rows.length - i);
+      if (dy) all.push(r.animate([{ transform: `translateY(${dy}px)` }, { transform: `translateY(${dy}px)`, offset: .25 }, { transform: 'none' }], { duration: 900, delay: i * 70, easing: 'cubic-bezier(.3,.9,.25,1)', fill: 'backwards' }));
+      const sd = $('.seed', r); if (sd) all.push(sd.animate([{ opacity: 0 }, { opacity: 0, offset: .6 }, { opacity: 1 }], { duration: 700, delay: 300 + i * 70, fill: 'backwards' }));
+    });
+    const lead = $('.zone.po', rows[0]); if (lead) all.push(lead.animate([{ transform: 'scaleY(.2)' }, { transform: 'scaleY(1.3)', boxShadow: '0 0 12px 2px color-mix(in oklab, var(--win) 70%, transparent)', offset: .6 }, { transform: 'none' }], { duration: 700, delay: 950, easing: 'ease-out', fill: 'backwards' }));
+    const wc = $('.cup-wc', tb); if (wc) all.push(wc.animate([{ opacity: 0, transform: 'scale(2.4) rotate(-14deg)' }, { opacity: 1, transform: 'scale(.92) rotate(-4deg)', offset: .7 }, { opacity: 1, transform: 'none' }], { duration: 520, delay: 1150, easing: 'cubic-bezier(.5,0,.75,0)', fill: 'backwards' }));
+    all.forEach(a => a.pause());
+    whenSeen(tb, () => all.forEach(a => a.play()));
+    setTimeout(() => rows.forEach(r => { r.style.position = r.style.zIndex = ''; }), 3500);
+  }
+}
