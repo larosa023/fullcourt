@@ -1463,9 +1463,9 @@ function renderMini() {
   const box = $('#miniStd');
   if (!S.standings) { box.innerHTML = Array.from({ length: 8 }, () => `<div class="sk" style="height:30px;margin:4px 0;border-radius:8px"></div>`).join(''); return; }
   const rows = S.standings.confs[S.miniConf]?.rows || [];
-  box.innerHTML = rows.slice(0, 10).map((r, i) => `
-    ${i === 6 && !IS_W ? '<div class="cutline" title="Play-In"></div>' : ''}
-    <button class="mini-row${r.id === favId ? ' fav-row' : ''}" data-team="${r.id}"><span class="sd">${r.seed}</span>${logo(r.abbr, 48)}<span class="nm">${esc(r.short)}</span><span class="rc">${r.w}-${r.l}</span><span class="gb">${esc(r.gb)}</span></button>`).join('');
+  box.innerHTML = rows.slice(0, 15).map((r, i) => `
+    ${i === 6 && !IS_W ? '<div class="cutline" title="Play-In"></div>' : ''}${i === 10 && !IS_W ? '<div class="cutline cut-out" title="Out of the Play-In"></div>' : ''}
+    <button class="mini-row${r.id === favId ? ' fav-row' : ''}${i >= 10 ? ' mini-x' : ''}" data-team="${r.id}"><span class="sd">${r.seed}</span>${logo(r.abbr, 48)}<span class="nm">${esc(r.short)}</span><span class="rc">${r.w}-${r.l}</span><span class="gb">${esc(r.gb)}</span></button>`).join('');
 }
 
 const STD_COLS = [['w', 'W'], ['l', 'L'], ['pct', 'PCT'], ['gb', 'GB'], ['home', 'Home'], ['road', 'Away'], ['l10', 'L10'], ['strk', 'Strk'], ['ppg', 'PPG'], ['opp', 'OPP'], ['diff', 'Diff']];

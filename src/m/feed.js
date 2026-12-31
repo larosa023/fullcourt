@@ -19,9 +19,9 @@ async function drawFeed() {
   if (fav) { const h = `<span class="knob"></span><button data-fdteam="" aria-pressed="${!team}">All</button><button data-fdteam="1" aria-pressed="${!!team}">${esc(fav.short || fav.abbr)}</button>`; if (seg._html !== h) { seg.innerHTML = h; seg._html = h; } placeKnob(seg); }
   let list; try { list = await fdLoad(team); } catch (e) { list = FEED.by[team || 'all']?.list; }
   if (team !== (FEED.team && favId && S.teams[favId] ? favId : '')) return; // switched while it loaded
-  const rows = (list || []).slice(0, FEED.more ? 15 : 5);
+  const rows = (list || []).slice(0, 15);
   const html = !list ? '<p class="out-none">The news is unavailable right now.</p>' : !rows.length ? '<p class="out-none">Nothing new right now.</p>'
-    : rows.map((a, i) => { const lead = i === 0 && a.img, src = lead ? fdImg(a.img, 640, 340) : fdImg(a.img, 144, 104); return `<a class="fd${lead ? ' lead' : ''}" href="${esc(a.url)}" target="_blank" rel="noopener">${src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}<span><b>${esc(a.t)}</b><small>${esc(fdAgo(a.at))}${a.plus ? ' · ESPN+' : ''}</small></span></a>`; }).join('')
+    : rows.map((a, i) => { const lead = i === 0 && a.img, src = lead ? fdImg(a.img, 640, 340) : fdImg(a.img, 144, 104); return `<a class="fd${lead ? ' lead' : ''}${i >= 5 && !FEED.more ? ' fd-x' : ''}" href="${esc(a.url)}" target="_blank" rel="noopener">${src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}<span><b>${esc(a.t)}</b><small>${esc(fdAgo(a.at))}${a.plus ? ' · ESPN+' : ''}</small></span></a>`; }).join('')
       + (list.length > 5 ? `<button class="link-btn fd-more" data-fdmore>${FEED.more ? 'Show less' : 'More news'}</button>` : '');
   if (body._html !== html) { body.innerHTML = html; body._html = html; }
 }
