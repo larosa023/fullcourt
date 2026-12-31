@@ -108,8 +108,7 @@ img.lg.bs-face { background: transparent; border-radius: 0; object-fit: contain;
 .bs-raw { margin-top: 8px; font-size: 12px; color: var(--muted); }
 .bs-raw summary { cursor: pointer; }
 .bs-raw pre { white-space: pre-wrap; font-family: var(--mono); font-size: 11px; max-height: 200px; overflow: auto; background: var(--surface-2); padding: 8px; border-radius: 8px; margin: 6px 0 0; }
-/* keep the bar clear of the floating "Powered by Netlify" badge */
-.ask-bar { padding-bottom: max(calc(12px + env(safe-area-inset-bottom, 0px)), var(--nfb, 0px)); }
+.ask-bar { padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
 .bs-odd { font-style: normal; color: var(--warn, var(--loss)); }
 .bs-editor { display: grid; gap: 8px; margin-top: 8px; }
 .bs-edit { width: 100%; min-height: 90px; resize: vertical; font: inherit; font-size: 14px; line-height: 1.45; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); box-sizing: border-box; }

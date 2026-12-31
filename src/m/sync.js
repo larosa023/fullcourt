@@ -1,7 +1,7 @@
 /* ---------------- sync between your devices ----------------
    Off until it's switched on in Settings, which makes a 16-letter code. Every device with that code keeps the same
    tracked bets, stars, teams, picks, saved filters, mock drafts, trades and Scores page layout. What's sent is
-   encrypted here with a key made from the code, and the code itself is never sent (netlify/sync/service.mjs keeps the
+   encrypted here with a key made from the code, and the code itself is never sent (api/sync.mjs keeps the
    result). Look and feel (theme, text size) and alerts stay with each device. */
 const SYNC_URL = `${FC_API}/api/sync`;
 const SY_KEY = /^fc-(?:(?:bets|watch|fav|picks|bd-saved)(?:-(?:wnba|ncaam|ncaaw))?|bd-stars|chat|trades|mock:.+|prefs|home|perf|book-state)$/;

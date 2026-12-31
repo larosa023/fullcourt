@@ -54,7 +54,7 @@ function openImport(sheet) {
   box.addEventListener('click', e => { if (e.target.closest('[data-noimp]')) box.remove(); else if (e.target.closest('[data-doimp]')) { const t = $('textarea', box).value; if (t.trim()) run(t); else toast('Paste the copied text or choose a file first'); } });
 }
 // Data status: the health check that runs every 6 hours on GitHub (tools/health.mjs) — data files, background jobs,
-// ESPN's feeds and the three websites.
+// ESPN's feeds and the websites.
 let healthP = null;
 async function drawHealth(sheet) {
   const box = () => $('#setHealth', sheet.body);
@@ -69,7 +69,7 @@ async function drawHealth(sheet) {
     <div class="set-row hl-sum ${bad.length ? 'warn' : 'good'}"><span><b>${bad.length ? `${bad.length} thing${bad.length === 1 ? '' : 's'} need${bad.length === 1 ? 's' : ''} attention` : 'Everything is working'}</b><small>Checked ${esc(when)} · every 6 hours</small></span><i class="hl-dot"></i></div>
     ${G.map(([k, t]) => { const L = H[k] || [], n = L.filter(x => x.ok).length; return L.length ? `<details class="hl-grp"><summary class="set-row"><span><b>${t}</b><small>${n === L.length ? `All ${L.length} OK` : `${L.length - n} of ${L.length} with a problem`}</small></span><i class="hl-dot ${n === L.length ? 'good' : 'warn'}"></i></summary>
       <ul class="hl-list">${L.slice().sort((a, c) => a.ok - c.ok).map(x => `<li class="${x.ok ? '' : 'bad'}"><i class="hl-dot ${x.ok ? 'good' : 'warn'}"></i><span><b>${esc(x.name)}</b><small>${esc(x.note || '')}</small></span></li>`).join('')}</ul></details>` : ''; }).join('')}
-  </div><p class="set-note">A check on GitHub looks at Fullcourt's data files, background jobs, the ESPN feeds the site reads, the three websites, device sync and phone alerts. When something breaks, it opens an issue on GitHub (which emails the owner) and closes it once things are fixed.</p>`;
+  </div><p class="set-note">A check on GitHub looks at Fullcourt's data files, background jobs, the ESPN feeds the site reads, the websites, device sync and phone alerts. When something breaks, it opens an issue on GitHub (which emails the owner) and closes it once things are fixed.</p>`;
 }
 // Game alerts: the team's alerts are switched on with the bell on its page; here are the extras and a test
 function alertsSection() {

@@ -10,6 +10,7 @@ import { writeFileSync } from 'node:fs';
 const PREV = 'https://raw.githubusercontent.com/larosa023/fullcourt/yt-data/highlights.json';
 const KEY = process.env.YT_KEY || '';
 // the key only accepts calls from the site's address
+// an old address, sent only because the YouTube key accepts requests from it; nothing is loaded from there
 const REFERER = 'https://nbafullcourty.netlify.app/';
 const UA = { 'user-agent': 'Mozilla/5.0 (compatible; fullcourt-highlights/1.0; +https://github.com/larosa023/fullcourt)', 'accept-language': 'en-US,en;q=0.9' };
 const ESPN_C = lg => `https://site.api.espn.com/apis/site/v2/sports/basketball/${lg === 'wnba' ? 'wnba' : lg === 'ncaam' ? 'mens-college-basketball' : 'womens-college-basketball'}`;

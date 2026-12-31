@@ -2,7 +2,7 @@
 //  - data: each data branch's file is fresh (its "updated" time) and looks complete
 //  - jobs: the last run of every GitHub Actions workflow didn't fail
 //  - ESPN: the feeds the site reads still return what the site expects (the fields it uses are there)
-//  - sites: Netlify, Cloudflare Pages and GitHub Pages all serve the current build, and GitHub Pages allows the
+//  - sites: Cloudflare Pages and GitHub Pages serve the current build, and GitHub Pages allows the
 //    Windows app to load it (Access-Control-Allow-Origin)
 // Writes health.json (published to the health-data branch, shown in Settings → Data status) and keeps one GitHub issue
 // up to date: opened when something's wrong (GitHub emails the repo owner), closed when everything's fine again.
@@ -167,7 +167,7 @@ const want = core(readFileSync('index.html', 'utf8'));
 const commitAge = await (async () => { try { const c = await (await ghApi('/commits/main')).json(); return (now - Date.parse(c.commit.committer.date)) / 60e3; } catch (e) { return 999; } })();
 // Fullcourt's own service (alerts, sync, chat): wherever the site itself says it is
 const SERVICE = /FC_API = '([^']+)'/.exec(readFileSync('src/core.js', 'utf8'))?.[1] || '';
-const SITES = [...(/netlify/.test(SERVICE) ? [['Netlify', SERVICE + '/']] : []), ['Cloudflare Pages', 'https://fullcourt-46z.pages.dev/'], ['GitHub Pages', 'https://larosa023.github.io/fullcourt/']];
+const SITES = [['Cloudflare Pages', 'https://fullcourt-46z.pages.dev/'], ['GitHub Pages', 'https://larosa023.github.io/fullcourt/']];
 for (const [name, url] of SITES) {
   try {
     const r = await req(url + 'index.html?t=' + now, { headers: { origin: 'http://tauri.localhost' }, cache: 'no-store' }), html = await r.text(), got = core(html);
@@ -196,7 +196,7 @@ for (const [name, url] of SITES) {
     const w = await ask({ op: 'put', base: a.v, data }); if (!w.ok) throw new Error(`couldn't save (HTTP ${w.s})`);
     const b = await ask({ op: 'get', v: -1 }); if (b.data !== data || b.v !== a.v + 1) throw new Error("what was saved didn't come back");
     const old = await ask({ op: 'put', base: a.v, data: 'old' }); if (old.s !== 409) throw new Error(`an out-of-date save wasn't turned away (HTTP ${old.s})`);
-    if (a.cors !== '*' && a.cors !== 'https://larosa023.github.io') throw new Error('the site and the apps are not allowed to call it');
+    if (a.cors !== 'https://larosa023.github.io') throw new Error('the site and the apps are not allowed to call it');
   };
   let err = null; for (let i = 0; i < (EVENT === 'push' ? 14 : 2); i++) { try { await trySync(); err = null; break; } catch (e) { err = e; await new Promise(r => setTimeout(r, 15e3)); } }
   add('sites', 'Device sync', !err, err ? err.message : 'saving and reading back works');

@@ -4,7 +4,7 @@ const SHELL = 'fc-shell-v2';
 const DATA = 'fc-data-v1';
 const ASSETS = 'fc-assets-v1';
 // caches named fc-keep-* belong to the page (player game logs kept between visits) and are left alone here
-const BASE = new URL(self.registration.scope).pathname; // '/' on Netlify and Cloudflare, '/fullcourt/' on GitHub Pages
+const BASE = new URL(self.registration.scope).pathname; // '/' on Cloudflare, '/fullcourt/' on GitHub Pages
 const SHELL_FILES = ['./', 'manifest.webmanifest', 'icon-192.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -66,7 +66,7 @@ async function trimData() {
   trimming = false;
 }
 
-// an alert from the alert service (netlify/functions/push-check.mjs), arriving with Fullcourt closed.
+// an alert from the alert service (api/worker.mjs), arriving with Fullcourt closed.
 // Every one has to be shown: phones stop delivering to sites that receive pushes without showing them.
 self.addEventListener('push', e => {
   let m = {};

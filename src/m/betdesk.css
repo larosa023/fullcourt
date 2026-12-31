@@ -100,7 +100,7 @@
 
 .bd-add.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-size: 14px; font-weight: 700; }
 /* parlay slip */
-.bd-slip { position: fixed; z-index: 40; right: max(16px, calc((100vw - 1320px) / 2 + 16px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px) + var(--nfb, 0px)); width: 360px; max-width: calc(100vw - 32px); border-radius: 18px; border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow), 0 24px 48px -20px rgb(0 0 0 / .5); overflow: hidden; animation: viewIn .3s var(--ease); }
+.bd-slip { position: fixed; z-index: 40; right: max(16px, calc((100vw - 1320px) / 2 + 16px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); width: 360px; max-width: calc(100vw - 32px); border-radius: 18px; border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow), 0 24px 48px -20px rgb(0 0 0 / .5); overflow: hidden; animation: viewIn .3s var(--ease); }
 .bs-bar { display: grid; grid-template-columns: 34px minmax(0, 1fr) 20px; gap: 10px; align-items: center; width: 100%; padding: 10px 14px; text-align: left; }
 .bs-bar svg { width: 18px; height: 18px; color: var(--muted); transition: transform .25s var(--ease); }
 .bd-slip.open .bs-bar svg { transform: rotate(180deg); }
@@ -134,7 +134,7 @@
 .bs-act .btn:first-child { flex: 1; justify-content: center; }
 #v-bets { padding-bottom: 90px; }
 @media (max-width: 760px) {
-  .bd-slip { left: 12px; right: 12px; width: auto; max-width: none; bottom: calc(12px + env(safe-area-inset-bottom, 0px) + var(--nfb, 0px)); }
+  .bd-slip { left: 12px; right: 12px; width: auto; max-width: none; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
   .bs-sum { grid-template-columns: 1fr 1fr; }
   .bs-od input, .bs-in input { font-size: 16px; }
 }
@@ -322,13 +322,13 @@ em.est.alt { color: var(--accent); border-color: color-mix(in oklab, var(--accen
 .bs-n.bump { animation: bsBump .35s var(--ease); }
 .bs-scrim { display: none; }
 @media (max-width: 760px) {
-  .bd-slip { left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom, 0px) + var(--nfb, 0px)); border-radius: 16px; transition: border-radius .2s; }
+  .bd-slip { left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); border-radius: 16px; transition: border-radius .2s; }
   .bs-bar { grid-template-columns: 30px minmax(0, 1fr) 18px; gap: 10px; padding: 9px 12px; }
   .bs-n { width: 30px; height: 30px; border-radius: 9px; font-size: 17px; }
   .bs-t b { font-size: 14px; }
   .bs-t small { font-size: 12px; }
   /* open: a real sheet from the bottom edge */
-  .bd-slip.open { left: 0; right: 0; bottom: 0; border-radius: 20px 20px 0 0; border-bottom: 0; max-height: 82dvh; display: flex; flex-direction: column; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--nfb, 0px)); z-index: 61; }
+  .bd-slip.open { left: 0; right: 0; bottom: 0; border-radius: 20px 20px 0 0; border-bottom: 0; max-height: 82dvh; display: flex; flex-direction: column; padding-bottom: calc(env(safe-area-inset-bottom, 0px)); z-index: 61; }
   .bd-slip.open::before { content: ''; position: absolute; top: 6px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--line); }
   .bd-slip.open .bs-bar { padding-top: 16px; flex: none; }
   .bd-slip.open .bs-body { overflow-y: auto; flex: 1 1 auto; padding: 0 14px 12px; -webkit-overflow-scrolling: touch; }
@@ -369,7 +369,7 @@ em.est.alt { color: var(--accent); border-color: color-mix(in oklab, var(--accen
   .bd-slip:not(.open) .bs-pill em { font-style: normal; font-weight: 700; font-size: 14px; opacity: .9; font-variant-numeric: tabular-nums; }
   .bd-slip:not(.open) .bs-bar svg { width: 16px; height: 16px; color: inherit; opacity: .85; }
 }
-/* phones: the pill sits bottom-left, level with Netlify's badge on the right */
+/* phones: the pill sits bottom-left, bottom-left */
 @media (max-width: 760px) {
   .bd-slip:not(.open) { left: 12px; transform: none; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - 215px); }
   .bd-slip:not(.open) .bs-bar { gap: 8px; padding: 6px 12px 6px 6px; }

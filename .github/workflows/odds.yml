@@ -1,6 +1,6 @@
 name: odds
 # NBA prop lines from every book (SportsGameOdds free plan), saved to the odds-data branch for the site to read.
-# Runs on that branch never touch main, so Netlify doesn't rebuild.
+# Runs on that branch never touch main, so the site doesn't rebuild.
 on:
   workflow_dispatch:
     inputs:

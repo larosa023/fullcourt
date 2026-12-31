@@ -1,5 +1,5 @@
 # Health check every 6 hours: stale or broken data files, failed background jobs, ESPN feeds that changed shape, and
-# the three websites (current build, and GitHub Pages' CORS header for the Windows app). Keeps one GitHub issue open
+# the websites (current build, and GitHub Pages' CORS header for the Windows app). Keeps one GitHub issue open
 # while something's wrong (GitHub emails the repo owner) and closes it when everything's fine. Results also go to the
 # health-data branch, which Settings → Data status reads.
 name: health
@@ -29,7 +29,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          # right after a push, give the three sites a few minutes to deploy first
+          # right after a push, give the sites a few minutes to deploy first
           if [ "${{ github.event_name }}" = "push" ]; then sleep 240; fi
           mkdir pub && node tools/health.mjs pub/health.json
       - name: Publish

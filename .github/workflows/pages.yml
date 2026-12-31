@@ -1,11 +1,11 @@
 # Publishes the website to GitHub Pages: https://larosa023.github.io/fullcourt/
-# A second copy of the site next to Netlify (and Cloudflare Pages), to compare hosts. Same files, same data.
+# The site: GitHub Pages is its home (Cloudflare Pages carries a copy and the Discord bot).
 # One-time setup on GitHub: Settings → Pages → Build and deployment → Source: "GitHub Actions".
 name: pages
 on:
   push:
     branches: [main]
-    paths-ignore: ['desktop/**', 'tools/**', 'netlify/**', 'api/**', 'bot/**', 'functions/**', '.github/workflows/discord.yml', 'README.md', 'netlify.toml', '.github/workflows/desktop.yml', '.github/workflows/odds.yml']
+    paths-ignore: ['desktop/**', 'tools/**', 'api/**', 'bot/**', 'functions/**', '.github/workflows/discord.yml', 'README.md', 'netlify.toml', '.github/workflows/desktop.yml', '.github/workflows/odds.yml']
   schedule:
     - cron: '17 10 * * *' # daily, so the weekly awards update (pushed by a bot, which doesn't trigger this) shows up
   workflow_dispatch:

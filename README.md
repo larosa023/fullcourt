@@ -74,10 +74,10 @@ That writes `index.html` and `assets/`. Each module automatically imports what i
 
 ### Scores API
 
-`/api/scores` is a small JSON scoreboard (a Netlify Function in `netlify/functions/scores.mjs`), used by the [Mantel](https://github.com/larosa023/Mantel) desktop widget:
+`/api/scores` is a small JSON scoreboard (`api/scores.mjs`), used by the [Mantel](https://github.com/larosa023/Mantel) desktop widget:
 
 ```
-https://nbafullcourty.netlify.app/api/scores?league=nba
+https://fullcourt-api.anthonylarosa880.workers.dev/api/scores?league=nba
 ```
 
 - `league`: `nba`, `wnba`, `ncaam` or `ncaaw`
@@ -86,7 +86,7 @@ https://nbafullcourty.netlify.app/api/scores?league=nba
 - `teams`: only these teams, e.g. `BOS,NY`
 - `scope`: college only; `top25` (default, games with a ranked team) or `all`
 
-Games come back live first, then upcoming, then finals, each with a `url` that opens it on the site in the right league (`?league=…&game=…`). Responses are cached at Netlify's edge for 15 seconds during games and longer otherwise, so it barely uses function runs.
+Games come back live first, then upcoming, then finals, each with a `url` that opens it on the site in the right league (`?league=…&game=…`). Responses are reused for 15 seconds during games and longer otherwise.
 
 `/api/game?league=nba&id=<game id>` returns one game for small screens: score and status, line score by period, team stats side by side, every player's box score line, the latest 60 plays, the game flow (margin through the game, with win probability), lead changes, ties and the current run, officials and attendance. Before tip-off it also has the odds, ESPN's projection, season leaders, each team's last five games, injuries and the season series. Mantel's Scores widget uses it for its live game view.
 
@@ -94,12 +94,16 @@ Games come back live first, then upcoming, then finals, each with a `url` that o
 
 Game alerts that arrive with the site closed (Web Push): tip-off, overtime, close finishes and the final for the team whose bell is on, plus an optional heads-up for any close finish. Starred players (30/40/50 points, triple-doubles, final line) and tracked bets (legs hit or missed, close calls late, unders in danger, parlay cashed) too, each with its own switch. Bet alerts also cover injury news: a player on a tracked bet listed questionable, doubtful or out before tip-off (from the league injury report, read every 3 minutes while such a game is ahead), or leaving the game; the device sends its starred players and open bets with its sign-up and updates them when they change.
 
-- `netlify/functions/push-api.mjs` `/api/push/key`, `/status`, `/subscribe`, `/unsubscribe`, `/test`
-- `netlify/functions/push-check.mjs` runs every minute on Netlify, reads the NBA/WNBA scoreboard and sends what's due; it sleeps between games
-- `netlify/push/` the alert rules (`extras.mjs`: players and bets, graded with the same rules as the Bets page), the sender (VAPID signing and message encryption, no library) and storage in Netlify Blobs (store `push`: the site's signing key, one record per device, the last scoreboard state)
+- `/api/push/key`, `/status`, `/subscribe`, `/unsubscribe`, `/test`: the page's side
+- once a minute the service reads the NBA/WNBA scoreboard and sends what's due; it sleeps between games
+- `api/push/`: the alert rules (`extras.mjs`: players and bets, graded with the same rules as the Bets page), the sender (VAPID signing and message encryption, no library) and what's stored (the signing key, one record per device, the last scoreboard state)
 - `sw.js` shows the alert and opens the game when it's tapped
 
-Nothing to set up: the signing key is made on first use and stays in Netlify Blobs. `package.json` exists only for `@netlify/blobs`.
+The signing key is made on first use and never leaves the service.
+
+### The service (`api/`)
+
+GitHub Pages only serves files, so what needs a server runs as one Cloudflare Worker, `fullcourt-api` (free plan): phone alerts, sync between devices (`sync.mjs`), the private chat rooms (`chat.mjs`) and the two scoreboards. Its address is `FC_API` in `src/core.js`. Data lives in Durable Objects (one for alerts, one per sync code, one per chat room). It isn't deployed by a push: after changing `api/`, run `npx wrangler deploy` in that folder, or upload the same modules through the Cloudflare API. The health check tries sync and alerts every 6 hours.
 
 ## Discord bot
 

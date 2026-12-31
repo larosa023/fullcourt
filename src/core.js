@@ -61,7 +61,7 @@ const HIS = IS_F ? 'her' : 'his', HE = IS_F ? 'She' : 'He', HES = IS_F ? "she's"
 // college scoreboards only list featured games unless asked for all of Division I
 const SB_QS = IS_C ? '&groups=50&limit=500' : '';
 // Fullcourt's own service (api/): phone alerts, sync and chat
-const FC_API = 'https://nbafullcourty.netlify.app', CHAT_ON = !/netlify/.test(FC_API);
+const FC_API = 'https://fullcourt-api.anthonylarosa880.workers.dev';
 const API = `https://site.api.espn.com/apis/site/v2/sports/basketball/${LG}`;
 const API2 = `https://site.api.espn.com/apis/v2/sports/basketball/${LG}`;
 const WEB = `https://site.web.api.espn.com/apis/common/v3/sports/basketball/${LG}`;
@@ -1915,7 +1915,7 @@ async function openGame(id, opts = {}) {
       main += recapHTML(d, sides) + notableCard(d) + clipsCard(clips, live);
       if (live) side += oddsCard(gameOdds(d, id), sides, 'Line', `Updated ${esc(fmtTime(new Date().toISOString()))}. Shows in-game prices when the sportsbook posts them.`);
       main += `<div class="card"><div class="tabs hs" role="tablist" data-drag>
-        ${[['box', 'Box score'], ...(CHAT_ON ? [['chat', 'Chat']] : []), ['court', 'Court'], ['shots', 'Shot chart'], ['team', 'Team stats'], ['plays', 'Play-by-play'], ['lead', 'Leaders'], ['rot', 'Rotation'], ['ast', 'Assists']].map(([k, t]) => `<button role="tab" data-gtab="${k}" aria-selected="${tab === k}">${t}</button>`).join('')}
+        ${[['box', 'Box score'], ['chat', 'Chat'], ['court', 'Court'], ['shots', 'Shot chart'], ['team', 'Team stats'], ['plays', 'Play-by-play'], ['lead', 'Leaders'], ['rot', 'Rotation'], ['ast', 'Assists']].map(([k, t]) => `<button role="tab" data-gtab="${k}" aria-selected="${tab === k}">${t}</button>`).join('')}
       </div><div class="pane" id="gpane"></div></div>`;
     }
     // head to head over the last few seasons (filled in once the team schedules load; kept so refreshes don't flicker)
@@ -3293,7 +3293,7 @@ function saveImage({ blob, name }) {
   toast('Image saved to your downloads');
 }
 
-const NEWS_LATEST = '2026-12-31d'; // must match the first entry in m/news.js
+const NEWS_LATEST = '2026-12-31e'; // must match the first entry in m/news.js
 const NEWS_KEY = 'fc-news-seen';
 function markNews() { $$('.news-dot').forEach(d => { d.hidden = lsGet(NEWS_KEY) === NEWS_LATEST; }); }
 
@@ -4075,8 +4075,8 @@ async function toggleAlerts() {
 
 /* ---------------- alerts with the site closed (Web Push) ----------------
    When alerts are on and the browser supports it (Chrome, Edge, Firefox, Safari on a Mac, and iPhone or iPad once
-   Fullcourt is on the Home Screen), this device signs up with the alert service on Netlify
-   (netlify/functions/push-*.mjs), which watches the scoreboard every minute and sends the alerts itself. The page
+   Fullcourt is on the Home Screen), this device signs up with the alert service
+   (api/push/, run by api/worker.mjs), which watches the scoreboard every minute and sends the alerts itself. The page
    then stops sending its own, so nothing arrives twice. The Windows app keeps its own alerts (it runs in the tray). */
 const PUSH_API = `${FC_API}/api/push`;
 const canPush = () => !IS_APP && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
@@ -4727,24 +4727,6 @@ function notableCard(d) {
   const list = bigNight(d)?.list || [];
   return list.length ? `<div class="card"><div class="card-h"><h4>Big night</h4><span class="eyebrow">So far</span></div>${notableRows(list)}</div>` : '';
 }
-
-/* ---------------- Netlify's floating badge: keep our bottom bars clear of it ---------------- */
-(function watchBadge() {
-  const fit = f => {
-    const m = [...String(f.style.clipPath || '').matchAll(/M\s*[\d.]+[\s,]+([\d.]+)\s*H/g)].map(x => +x[1]);
-    const h = f.getBoundingClientRect().height;
-    const up = m.length && f.style.display !== 'none' ? Math.max(0, h - Math.min(...m)) : 0;
-    document.documentElement.style.setProperty('--nfb', up ? Math.round(up + 6) + 'px' : '0px');
-  };
-  const hook = () => {
-    const f = document.getElementById('nl-badge-frame') || document.getElementById('nl-hud-frame');
-    if (!f || f._fc) return !!f;
-    f._fc = true; fit(f);
-    new MutationObserver(() => fit(f)).observe(f, { attributes: true, attributeFilter: ['style'] });
-    return true;
-  };
-  if (!hook()) { const mo = new MutationObserver(() => { if (hook()) mo.disconnect(); }); mo.observe(document.body, { childList: true }); setTimeout(() => mo.disconnect(), 20000); }
-})();
 
 /* starred props on the Bet desk: check for line moves every few minutes, only when there are stars */
 setInterval(() => { if (!document.hidden && !IS_W && lsGet('fc-bd-stars') && lsGet('fc-bd-stars') !== '{}') lazy('betdesk').then(m => m.checkStars()).catch(() => {}); }, 5 * 60e3);
