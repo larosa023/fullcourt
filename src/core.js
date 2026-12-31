@@ -519,6 +519,13 @@ function sideTabs() {
   $$('[data-sidetab]', seg).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.sidetab === on?.id)));
   placeKnob(seg);
 }
+function sideFit() {
+  const side = $('#side'), games = $('#games'); if (!side || !games) return;
+  if (!matchMedia('(min-width: 1081px)').matches || !games.offsetHeight) { side.style.removeProperty('--side-top'); side.style.removeProperty('--side-h'); return; }
+  const top = games.getBoundingClientRect().top - side.parentElement.getBoundingClientRect().top;
+  side.style.setProperty('--side-top', Math.max(0, Math.round(top)) + 'px');
+  side.style.setProperty('--side-h', Math.round(games.offsetHeight) + 'px');
+}
 const sideSoon = () => { if (!sideDue) sideDue = requestAnimationFrame(() => { sideDue = 0; sideTabs(); }); };
 $('#sideTabs')?.addEventListener('click', e => {
   const b = e.target.closest('[data-sidetab]'); if (!b || b.getAttribute('aria-pressed') === 'true') return;
@@ -530,7 +537,8 @@ $('#sideTabs')?.addEventListener('click', e => {
 if ($('#sideBody')) {
   new MutationObserver(sideSoon).observe($('#sideBody'), { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'] });
   new MutationObserver(sideSoon).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-  addEventListener('resize', () => placeKnob($('#sideTabs')));
+  addEventListener('resize', () => { placeKnob($('#sideTabs')); sideFit(); });
+  if ($('#games') && window.ResizeObserver) { const ro = new ResizeObserver(() => sideFit()); ro.observe($('#games')); ro.observe($('#games').parentElement); }
 }
 function toast(msg) {
   const t = $('#toast'); t.textContent = msg; t.classList.add('on');
