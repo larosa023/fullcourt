@@ -1,6 +1,11 @@
 /* ---------------- what's new ---------------- */
 // newest first; bump the first entry's id when adding updates so the dot shows again
 const UPDATES = [
+  { id: '2026-12-31c', date: 'Dec 31', items: [
+    ['News on the Scores page', 'Headlines from ESPN beside the games (under them on a phone), for the whole league or just your team. Move it or switch it off in Settings.'],
+    ['Sync between your devices', 'Settings → Sync between devices gives you a code. Enter it on your phone and your bets, stars, teams, picks and saved filters stay the same everywhere. No account, and your data is locked before it leaves your device.'],
+    ['Highlights during games', 'Live games now say how many highlights are in so far, newest first with how long ago each came in. A new one no longer interrupts the clip you\'re watching.'],
+  ] },
   { id: '2026-12-31b', date: 'Dec 31', items: [
     ['Award races move', 'When an award ladder updates, the players who moved slide from their old spot to their new one and show how far they went since you last looked.'],
     ['Playoff odds fill in', 'Open playoff odds and the favourites\' bars fill with their numbers counting up, then the table shades in row by row.'],

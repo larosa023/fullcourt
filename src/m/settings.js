@@ -7,7 +7,7 @@ const PREFS = [
 ];
 // the Scores page's sections, in the order you choose (Settings > Scores page); games can't be hidden
 const HOME_ROWS = { bets: ['My bets', 'Bets you track from Ask'], watch: ['Your players', 'The strip of players you starred'], games: ['Games', 'The day\'s games'], perf: ['Top performers', 'The day\'s leaders in the stat you pick, under the games'],
-  race: ['Conference race', 'The standings beside the games'], picks: ["Pick'em", 'Pick the winner of each game and track your record'], out: ["Who's out", 'The day\'s injury report'] };
+  race: ['Conference race', 'The standings beside the games'], news: ['News', 'Headlines from ESPN, for the league or just your team'], picks: ["Pick'em", 'Pick the winner of each game and track your record'], out: ["Who's out", 'The day\'s injury report'] };
 const UP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg>', DN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
 function homeSection(p) {
   const o = homeOrder();
@@ -20,10 +20,10 @@ function setPref(k, on) {
   if (on) delete p[k]; else p[k] = false;
   lsSet('fc-prefs', Object.keys(p).length ? JSON.stringify(p) : null);
   document.documentElement.classList.toggle('no-' + k, !on);
-  if (k === 'scores') hideChanged(); else if (k === 'awake') awakeSync();
+  if (k === 'scores') hideChanged(); else if (k === 'awake') awakeSync(); else if (k === 'news' && on) renderNews();
 }
 /* export / import: everything you've saved, minus caches the site rebuilds by itself */
-const DATA_SKIP = /^fc-(gl\d*:|bk-|pbp-|cids|starts-|cup-|al-|app-skip|bd-signals|legms)/;
+const DATA_SKIP = /^fc-(gl\d*:|bk-|pbp-|cids|starts-|cup-|al-|app-skip|bd-signals|legms|sync)/;
 function exportData() {
   const data = {};
   try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('fc-') && !DATA_SKIP.test(k)) data[k] = localStorage.getItem(k); } } catch (e) {}
@@ -69,7 +69,7 @@ async function drawHealth(sheet) {
     <div class="set-row hl-sum ${bad.length ? 'warn' : 'good'}"><span><b>${bad.length ? `${bad.length} thing${bad.length === 1 ? '' : 's'} need${bad.length === 1 ? 's' : ''} attention` : 'Everything is working'}</b><small>Checked ${esc(when)} · every 6 hours</small></span><i class="hl-dot"></i></div>
     ${G.map(([k, t]) => { const L = H[k] || [], n = L.filter(x => x.ok).length; return L.length ? `<details class="hl-grp"><summary class="set-row"><span><b>${t}</b><small>${n === L.length ? `All ${L.length} OK` : `${L.length - n} of ${L.length} with a problem`}</small></span><i class="hl-dot ${n === L.length ? 'good' : 'warn'}"></i></summary>
       <ul class="hl-list">${L.slice().sort((a, c) => a.ok - c.ok).map(x => `<li class="${x.ok ? '' : 'bad'}"><i class="hl-dot ${x.ok ? 'good' : 'warn'}"></i><span><b>${esc(x.name)}</b><small>${esc(x.note || '')}</small></span></li>`).join('')}</ul></details>` : ''; }).join('')}
-  </div><p class="set-note">A check on GitHub looks at Fullcourt's data files, background jobs, the ESPN feeds the site reads and the three websites. When something breaks, it opens an issue on GitHub (which emails the owner) and closes it once things are fixed.</p>`;
+  </div><p class="set-note">A check on GitHub looks at Fullcourt's data files, background jobs, the ESPN feeds the site reads, the three websites, device sync and phone alerts. When something breaks, it opens an issue on GitHub (which emails the owner) and closes it once things are fixed.</p>`;
 }
 // Game alerts: the team's alerts are switched on with the bell on its page; here are the extras and a test
 function alertsSection() {
@@ -133,7 +133,8 @@ function openSettings() {
         <a class="set-row" href="https://github.com/larosa023/Isle/releases/latest" target="_blank" rel="noopener"><span><b>Get Isle</b><small>Free, for Windows 10 and 11</small></span><em class="set-val">Open</em></a>
       </div><p class="set-note">${IS_APP ? 'Talks only to Isle on this PC.' : 'Talks only to Isle on this PC. Your browser may ask to allow access to apps on your device the first time.'}</p></section>
       <section id="setHealth"><h3 class="set-h">Data status</h3><div class="sk" style="height:58px;border-radius:14px"></div></section>
-      <section><h3 class="set-h">Your data</h3><p class="set-note">Saved only in this ${IS_APP ? 'app' : 'browser'}, separately for each league (NBA, WNBA and college). Export it to move it between browsers, devices and the Windows app.</p><div class="set-list">
+      <section id="setSync"><h3 class="set-h">Sync between devices</h3><div class="sk" style="height:116px;border-radius:14px"></div></section>
+      <section><h3 class="set-h">Your data</h3><p class="set-note">Saved in this ${IS_APP ? 'app' : 'browser'}, separately for each league (NBA, WNBA and college). Turn on sync above to keep your devices matched, or export it to move it by hand.</p><div class="set-list">
         <button class="set-row" data-dexport><span><b>Export my data</b><small>Tracked bets, stars, favorites, your players, Pick'em and settings, as a file</small></span><em class="set-val">Save</em></button>
         <button class="set-row" data-dcopy><span><b>Copy my data</b><small>The same, as text you can paste into another browser or the Windows app</small></span><em class="set-val">Copy</em></button>
         <button class="set-row" data-dimport><span><b>Import data</b><small>From a Fullcourt export file or copied text. Replaces what's here for anything it includes</small></span><em class="set-val">Import</em></button>
@@ -141,9 +142,9 @@ function openSettings() {
         <button class="set-row" data-clearwatch><span><b>Clear your players</b><small>Remove everyone from the strip on Scores</small></span><em class="set-val danger">Clear</em></button>
       </div></section>
     </div>`;
-    drawHealth(sheet);
+    drawHealth(sheet); lazy('sync').then(m => { const b = $('#setSync', sheet.body); if (b) m.drawSync(b); }).catch(() => {});
   };
-  draw();
+  draw(); lazy('sync').then(m => m.wireSync(sheet)).catch(() => {});
   const showVer = () => { const el = $('.set-appv', sheet.body); if (el) window.__TAURI__.app.getVersion().then(v => { el.textContent = `You're on version ${v}`; }).catch(() => {}); };
   if (IS_APP) showVer();
   sheet.body.addEventListener('click', async e => {

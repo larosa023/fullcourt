@@ -184,6 +184,23 @@ for (const [name, url] of SITES) {
   } catch (e) { add('sites', name, false, e.message); }
 }
 
+// sync between devices and phone alerts, both kept on Netlify: a test copy is really saved, read back, and an
+// out-of-date save has to be turned away. Right after a push the newest functions may still be on their way
+{
+  const URL_ = 'https://nbafullcourty.netlify.app/api/', id = '0'.repeat(63) + '1';
+  const ask = async b => { const r = await req(URL_ + 'sync', { method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://larosa023.github.io' }, body: JSON.stringify({ id, ...b }) }); return { s: r.status, cors: r.headers.get('access-control-allow-origin'), ...(await r.json()) }; };
+  const trySync = async () => {
+    const a = await ask({ op: 'get', v: -1 }), data = 'check.' + now; if (!a.ok) throw new Error(a.error || `HTTP ${a.s}`);
+    const w = await ask({ op: 'put', base: a.v, data }); if (!w.ok) throw new Error(`couldn't save (HTTP ${w.s})`);
+    const b = await ask({ op: 'get', v: -1 }); if (b.data !== data || b.v !== a.v + 1) throw new Error("what was saved didn't come back");
+    const old = await ask({ op: 'put', base: a.v, data: 'old' }); if (old.s !== 409) throw new Error(`an out-of-date save wasn't turned away (HTTP ${old.s})`);
+    if (a.cors !== '*') throw new Error('the site and the apps are not allowed to call it');
+  };
+  let err = null; for (let i = 0; i < (EVENT === 'push' ? 14 : 2); i++) { try { await trySync(); err = null; break; } catch (e) { err = e; await new Promise(r => setTimeout(r, 15e3)); } }
+  add('sites', 'Device sync', !err, err ? err.message : 'saving and reading back works');
+  try { const r = await req(URL_ + 'push/status'), j = await r.json(); add('sites', 'Phone alerts', r.ok, r.ok ? 'the alert service answers' : j?.error || `HTTP ${r.status}`); } catch (e) { add('sites', 'Phone alerts', false, e.message); }
+}
+
 writeFileSync(process.argv[2] || 'health.json', JSON.stringify(out, null, 1));
 const bad = ['data', 'jobs', 'espn', 'sites'].flatMap(k => out[k].filter(x => !x.ok).map(x => ({ ...x, k })));
 console.log(out.ok ? 'All good' : `${bad.length} problem(s):`); for (const b of bad) console.log(` - [${b.k}] ${b.name}: ${b.note}`);

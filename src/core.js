@@ -490,8 +490,8 @@ let lateLive = false;
 const etToday = () => { const n = etNow(); return n.hour < ROLLOVER_HOUR && lateLive ? addDays(n.ymd, -1) : n.ymd; };
 
 /* Scores page layout: the order of its sections (set in Settings), applied by moving them into place */
-const HOME_MAIN = ['bets', 'watch', 'games', 'perf'], HOME_SIDE = ['race', 'picks', 'out'];
-const HOME_EL = { bets: '#betBlock', watch: '#watchBlock', games: '#games', perf: '#perfBlock', race: '#racePanel', picks: '#pickPanel', out: '#outPanel' };
+const HOME_MAIN = ['bets', 'watch', 'games', 'perf'], HOME_SIDE = ['race', 'news', 'picks', 'out'];
+const HOME_EL = { bets: '#betBlock', watch: '#watchBlock', games: '#games', perf: '#perfBlock', race: '#racePanel', news: '#newsPanel', picks: '#pickPanel', out: '#outPanel' };
 function homeOrder() {
   let o = null; try { o = JSON.parse(localStorage.getItem('fc-home') || 'null'); } catch (e) {}
   const fix = (list, def) => { const l = (Array.isArray(list) ? list : []).filter(k => def.includes(k)); return [...new Set([...l, ...def])]; };
@@ -961,7 +961,7 @@ async function loadScores({ silent = false } = {}) {
     if (S.games.some(g => g.state === 'pre' || g.state === 'in')) loadPreWP();
     if (S.date === S.today) alertCheck(S.games);
     if (S.date === addDays(etNow().ymd, -1)) { lateLive = S.games.some(g => g.state === 'in'); if (!lateLive && S.date === S.today && checkRollover()) loadScores({ silent: true }); }
-    renderWatch(); renderPicks(); renderOut();
+    renderWatch(); renderPicks(); renderOut(); renderNews();
     if (lsGet(lsKey('fc-bets'))) renderBets(); else { const bb = $('#betBlock'); if (bb) bb.hidden = true; }
     back(); if (silent) Promise.allSettled([document.fonts?.ready]).then(() => requestAnimationFrame(back));
   } catch (e) {
@@ -1147,7 +1147,7 @@ function showScore(id) {
 function hideChanged() {
   $$('[data-hidescores]').forEach(b => { b.setAttribute('aria-pressed', hideOn()); b.classList.toggle('on', hideOn()); });
   if (S.games.length) renderGames(false);
-  renderTicker(); liveTitle(); renderWatch(); renderPicks();
+  renderTicker(); liveTitle(); renderWatch(); renderPicks(); renderNews();
   document.dispatchEvent(new Event('fc-hide'));
 }
 function toggleHide() {
@@ -1889,7 +1889,7 @@ async function openGame(id, opts = {}) {
         </div>
         <div class="gh-status"><span class="status${live ? ' live' : ''}">${live ? '<span class="dot on"></span>' : ''}${esc(pre ? fmtLocal(g.date, { weekday: 'long', month: 'short', day: 'numeric' }) : statusText(g))}${toPill(sit, tid => sides.find(x => x.id === tid)?.abbr || '')}</span>
         <span>${esc([d.gameInfo?.venue?.fullName, d.gameInfo?.venue?.address?.city].filter(Boolean).join(', '))}${d.gameInfo?.attendance ? ` · ${Number(d.gameInfo.attendance).toLocaleString()} fans` : ''}</span>
-        ${g.state === 'post' && (d.videos || []).length ? `<button class="gh-hl" data-replay="${esc(id)}|${etYmd(comp.date)}">${PLAY_ICON}Highlights in Replay</button>` : g.state === 'post' && (IS_C || IS_W) ? `<span data-hlslot="${esc(id)}|${etYmd(comp.date)}" hidden></span>` : ''}</div>
+        ${g.state === 'post' && (d.videos || []).length ? `<button class="gh-hl" data-replay="${esc(id)}|${etYmd(comp.date)}">${PLAY_ICON}Highlights in Replay</button>` : g.state === 'post' && (IS_C || IS_W) ? `<span data-hlslot="${esc(id)}|${etYmd(comp.date)}" hidden></span>` : g.state === 'in' && (d.videos || []).length ? `<button class="gh-hl" data-cliptop>${PLAY_ICON}${Math.min(20, d.videos.length)} highlight${d.videos.length === 1 ? '' : 's'} so far</button>` : ''}</div>
       </div>`;
 
     let side = header, main = '';
@@ -1904,13 +1904,13 @@ async function openGame(id, opts = {}) {
     side += wpChart(d, sides);
     if (g.state !== 'post') side += watchCard(d, sides);
     if (!pre) side += flowCard(d, sides) + officialsCard(d);
-    const clips = pre ? [] : clipList(d);
+    const clips = pre ? [] : clipList(d, live);
 
     if (pre) {
       side += preSide(d, sides) + lineMoveCard(gameOdds(d), sides);
       main += preGame(d, sides, g);
     } else {
-      main += recapHTML(d, sides) + notableCard(d) + clipsCard(clips);
+      main += recapHTML(d, sides) + notableCard(d) + clipsCard(clips, live);
       if (live) side += oddsCard(gameOdds(d, id), sides, 'Line', `Updated ${esc(fmtTime(new Date().toISOString()))}. Shows in-game prices when the sportsbook posts them.`);
       main += `<div class="card"><div class="tabs hs" role="tablist" data-drag>
         ${[['box', 'Box score'], ['court', 'Court'], ['shots', 'Shot chart'], ['team', 'Team stats'], ['plays', 'Play-by-play'], ['lead', 'Leaders'], ['rot', 'Rotation'], ['ast', 'Assists']].map(([k, t]) => `<button role="tab" data-gtab="${k}" aria-selected="${tab === k}">${t}</button>`).join('')}
@@ -1934,7 +1934,7 @@ async function openGame(id, opts = {}) {
     if (lay) { // a live update: change only what moved (the tab's own content is drawn below, a playing clip is left alone)
       const t = document.createElement('template'); t.innerHTML = html;
       const old = $$('.gh-score > .score', lay).map(x => x.textContent), ss = sitSnap($('.gh', lay) || lay), lsWas = $$('table.ls td', lay).map(x => x.textContent);
-      morphDom(lay, t.content.firstElementChild, (x, y) => x.id === 'gpane' || (x.classList?.contains('clips') && x.dataset.clips === y.dataset?.clips));
+      morphDom(lay, t.content.firstElementChild, (x, y) => x.id === 'gpane' || (x.classList?.contains('clips') && (x.dataset.clips === y.dataset?.clips || (y.dataset?.clips && x.classList.contains('playing')))));
       const sc = $$('.gh-score > .score', lay); if (sc.length === old.length) sc.forEach((x, i) => flipScore(x, old[i]));
       if (sheet.was === 'in' && g.state === 'post') finalGlow($('.gh', lay));
       sitPop($('.gh', lay) || lay, ss);
@@ -1985,6 +1985,7 @@ async function openGame(id, opts = {}) {
     sheet.body.onclick = e => {
       const cp = e.target.closest('[data-clipplay]');
       if (cp) { const card = cp.closest('.clips'); playClip(card, +$('.clip-v', card).dataset.i || 0); return; }
+      if (e.target.closest('[data-cliptop]')) { $('.clips', sheet.body)?.scrollIntoView({ behavior: canMove() ? 'smooth' : 'auto', block: 'start' }); return; }
       const ct = e.target.closest('[data-clip]');
       if (ct) { playClip(ct.closest('.clips'), +ct.dataset.clip); return; }
       const pf = e.target.closest('[data-pk],[data-pt],[data-pp],[data-pmore]');
@@ -3289,7 +3290,7 @@ function saveImage({ blob, name }) {
   toast('Image saved to your downloads');
 }
 
-const NEWS_LATEST = '2026-12-31b'; // must match the first entry in m/news.js
+const NEWS_LATEST = '2026-12-31c'; // must match the first entry in m/news.js
 const NEWS_KEY = 'fc-news-seen';
 function markNews() { $$('.news-dot').forEach(d => { d.hidden = lsGet(NEWS_KEY) === NEWS_LATEST; }); }
 
@@ -3862,37 +3863,52 @@ function watchCard(d, sides) {
 }
 
 /* ---------------- highlight clips (ESPN) ---------------- */
-function clipList(d) {
-  return (d.videos || []).map(v => {
+// during a game the newest come first (ESPN adds them a few minutes after the play)
+function clipList(d, live) {
+  const at = v => Date.parse(v.originalPublishDate || v.lastModified) || 0, vs = [...(d.videos || [])];
+  if (live) vs.sort((a, b) => at(b) - at(a));
+  return vs.map(v => {
     const src = v.links?.source || {};
     const mp4 = src.HD?.href || src.href || src.full?.href || '';
-    return mp4 ? { id: String(v.id), title: v.headline || v.description || 'Highlight', dur: v.duration || 0, thumb: v.thumbnail || '', mp4, web: v.links?.web?.href || '' } : null;
-  }).filter(Boolean).slice(0, 8);
+    return mp4 ? { id: String(v.id), title: v.headline || v.description || 'Highlight', dur: v.duration || 0, thumb: v.thumbnail || '', mp4, web: v.links?.web?.href || '', at: at(v) } : null;
+  }).filter(Boolean).slice(0, live ? 20 : 8);
 }
 const durText = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
 const COURT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M12 5v14"/><circle cx="12" cy="12" r="2.6"/></svg>';
 const PLAY_ICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.87l11-6.5a1 1 0 0 0 0-1.74l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg>';
-function clipsCard(clips) {
+const clipAgo = c => { const m = Math.max(1, Math.round((Date.now() - c.at) / 60e3)); return m < 60 ? `${m} min ago` : `${Math.floor(m / 60)} h ${m % 60} min ago`; };
+const clipTile = (x, i, on, live, isNew) => `
+      <button class="clip-t${on ? ' on' : ''}${isNew ? ' new' : ''}" data-clip="${i}">
+        <span class="ct-img">${x.thumb ? `<img src="${esc(x.thumb)}" alt="" loading="lazy" draggable="false">` : ''}<em>${durText(x.dur)}</em>${isNew ? '<i class="ct-new">New</i>' : ''}</span>
+        <span class="ct-txt">${esc(x.title)}</span>${live && x.at ? `<small class="ct-at" data-clipat="${x.at}">${clipAgo(x)}</small>` : ''}
+      </button>`;
+function clipsCard(clips, live) {
   if (!clips.length) return '';
   const c = clips[0];
   return `<div class="card clips" data-clips="${esc(clips.map(x => x.id).join(','))}">
-    <div class="card-h"><h4>Highlights</h4><span class="eyebrow">Plays muted · tap the speaker for sound</span></div>
+    <div class="card-h"><h4>${live ? 'Highlights so far' : 'Highlights'}</h4><span class="eyebrow">Plays muted · tap the speaker for sound</span></div>
     <div class="clip-stage">
       <video class="clip-v" preload="none" muted playsinline webkit-playsinline disablepictureinpicture poster="${esc(c.thumb)}" data-i="0"></video>
       <button class="clip-go" data-clipplay aria-label="Play ${esc(c.title)}"><span class="clip-btn">${PLAY_ICON}</span></button>
       <div class="clip-cap"><b>${esc(c.title)}</b><span>${durText(c.dur)}</span></div>
     </div>
-    ${clips.length > 1 ? `<div class="clip-list hs drag-x" data-drag>${clips.map((x, i) => `
-      <button class="clip-t${i === 0 ? ' on' : ''}" data-clip="${i}">
-        <span class="ct-img">${x.thumb ? `<img src="${esc(x.thumb)}" alt="" loading="lazy" draggable="false">` : ''}<em>${durText(x.dur)}</em></span>
-        <span class="ct-txt">${esc(x.title)}</span>
-      </button>`).join('')}</div>` : ''}
+    ${clips.length > 1 ? `<div class="clip-list hs drag-x" data-drag>${clips.map((x, i) => clipTile(x, i, i === 0, live)).join('')}</div>` : ''}
   </div>`;
 }
 // keep a playing clip alive while live games refresh around it
 function wireClips(root, clips, keep) {
   const card = $('.clips', root); if (!card) return null;
-  if (keep && keep.dataset.clips === card.dataset.clips) { if (keep !== card) card.replaceWith(keep); return keep; }
+  const ids = clips.map(x => x.id).join(',');
+  if (keep && keep._ids === ids) { if (keep !== card) card.replaceWith(keep); $$('[data-clipat]', keep).forEach(s => { s.textContent = clipAgo({ at: +s.dataset.clipat }); }); return keep; }
+  card._ids = ids;
+  // a new clip came in during the game: the ones you hadn't seen are marked, and a clip that's playing carries on
+  const was = keep?._clips, fresh = was ? new Set(clips.filter(c => !was.some(w => w.id === c.id)).map(c => c.id)) : new Set(), v = $('.clip-v', card);
+  if (was && (card.classList.contains('playing') || fresh.size)) {
+    const cur = card.classList.contains('playing') ? Math.max(0, clips.findIndex(c => c.id === was[+v.dataset.i]?.id)) : 0;
+    let list = $('.clip-list', card); if (!list && clips.length > 1) { card.insertAdjacentHTML('beforeend', '<div class="clip-list hs drag-x" data-drag></div>'); list = $('.clip-list', card); }
+    if (list) list.innerHTML = clips.map((x, i) => clipTile(x, i, i === cur, true, fresh.has(x.id))).join('');
+    v.dataset.i = cur; card.dataset.clips = ids;
+  }
   card._clips = clips;
   return card;
 }
@@ -4520,6 +4536,29 @@ async function renderWatch(force) {
   watchBusy = false;
   if (need.length) draw();
 }
+
+/* ---------------- news ---------------- */
+// the panel (m/feed.js) loads once it's about to scroll into view, and not at all when it's switched off or scores are hidden
+let newsSeen = false, newsIO = null;
+function renderNews() {
+  const box = $('#newsPanel'); if (!box || document.hidden || hideOn() || document.documentElement.classList.contains('no-news')) return;
+  if (newsSeen) { lazy('feed').then(m => m.drawFeed()).catch(() => {}); return; }
+  if (!$('#newsBody').children.length) $('#newsBody').innerHTML = '<div class="sk" style="height:220px"></div>';
+  if (!newsIO) { newsIO = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { newsSeen = true; newsIO.disconnect(); renderNews(); } }, { rootMargin: '600px 0px' }); newsIO.observe(box); }
+}
+/* sync (m/sync.js) put newer data from another device in place: pick it up without reloading the page */
+function savedChanged(keys) {
+  favId = lsGet(lsKey('fc-fav')); watch = LS_JSON(lsKey('fc-watch')) || []; picks = LS_JSON(lsKey('fc-picks')) || {}; PERF.cat = null;
+  if (keys.includes('fc-prefs')) { const p = LS_JSON('fc-prefs') || {}, c = document.documentElement.classList; for (const k of ['odds', 'scores', 'awake', 'ticker', ...HOME_MAIN, ...HOME_SIDE]) c.toggle('no-' + k, p[k] === false); hideChanged(); awakeSync(); }
+  if (keys.includes('fc-home')) applyHome();
+  $$('[data-favwrap]').forEach(b => { b.outerHTML = favBtnHTML(b.dataset.favwrap); });
+  $$('[data-watch]').forEach(b => { if (b.matches('.watch-btn, [data-whero]')) b.outerHTML = watchBtnHTML(b.dataset.watch, 'whero' in b.dataset); });
+  renderFavLink(); renderWatch(true); renderPicks(); renderPerformers(true); renderNews();
+  if (S.games.length) { renderGames(false); renderTicker(); renderMini(); }
+  if (lsGet(lsKey('fc-bets'))) renderBets(true); else { const bb = $('#betBlock'); if (bb) bb.hidden = true; }
+  pushSoon();
+}
+if (!IS_MINI && lsGet('fc-sync')) setTimeout(() => lazy('sync').then(m => m.startSync()).catch(() => {}), 1500);
 
 /* ---------------- who's out ---------------- */
 let outSeen = false, outIO = null;

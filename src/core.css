@@ -1461,7 +1461,7 @@ a.wt:hover { border-color: var(--accent); transform: translateY(-1px); }
 /* settings: hide what's switched off */
 html.no-odds .odds-line, html.no-odds .game .ml, html.no-odds .odds-card, html.no-odds .mvt { display: none !important; }
 /* scores hidden (Settings > Scores, or the eye on the Scores page) */
-html.no-scores :is(#racePanel, #betBlock, #pickPanel, #watchBlock, #perfBlock) { display: none !important; }
+html.no-scores :is(#racePanel, #betBlock, #pickPanel, #watchBlock, #perfBlock, #newsPanel) { display: none !important; }
 .hs-btn.on { border-color: var(--accent); color: var(--accent); }
 .game.hid .score { color: var(--muted); }
 .g-hid svg { width: 16px; height: 16px; flex: none; color: var(--muted); }
@@ -1470,7 +1470,7 @@ html.no-scores :is(#racePanel, #betBlock, #pickPanel, #watchBlock, #perfBlock) {
 .cal-add summary { cursor: pointer; font-weight: 600; width: fit-content; padding: 6px 0; }
 .cal-add p { color: var(--muted); margin: 4px 0 10px; }
 .cal-add .btn { text-decoration: none; }
-html.no-race #racePanel, html.no-bets #betBlock, html.no-picks #pickPanel, html.no-out #outPanel, html.no-watch #watchBlock, html.no-perf #perfBlock, html.no-ticker .ticker { display: none !important; }
+html.no-race #racePanel, html.no-news #newsPanel, html.no-bets #betBlock, html.no-picks #pickPanel, html.no-out #outPanel, html.no-watch #watchBlock, html.no-perf #perfBlock, html.no-ticker .ticker { display: none !important; }
 .set-btn svg { width: 18px; height: 18px; }
 @media (max-width: 760px) { .mast .set-btn { display: none; } }
 .today-btn { position: relative; }
@@ -1776,3 +1776,7 @@ html.a11y-hc .card, html.a11y-hc .game { border-color: color-mix(in oklab, var(-
 .pts-strip i { flex: 1 1 0; max-width: 28px; border-radius: 3px 3px 0 0; background: color-mix(in oklab, var(--ink) 26%, transparent); transform-origin: bottom; position: relative; }
 .pts-strip i.hi { background: var(--accent); }
 .pts-strip i.hi::after { content: attr(data-v); position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); padding-bottom: 2px; font-family: var(--mono); font-size: 10px; color: var(--accent); white-space: nowrap; }
+
+/* live highlights: when each came in, and the ones that just did */
+.ct-at { display: block; margin-top: -3px; font: 500 11px/1.3 var(--mono); color: var(--muted); }
+.ct-new { position: absolute; left: 5px; top: 5px; padding: 1px 6px; border-radius: 4px; background: var(--accent); color: var(--accent-ink); font: 700 10.5px/1.5 var(--mono); font-style: normal; }
