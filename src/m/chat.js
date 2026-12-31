@@ -1,6 +1,6 @@
 /* ---------------- chat (its own panel, from the More menu or the button on a game) ----------------
    One room for everybody who uses Fullcourt; api/chat.mjs runs it and keeps a week's worth. Opened from a game, that
-   game's big late plays show up between the messages so people can react to them. */
+   game's big late plays show up between the messages so people can react to them, and only that game's messages show. */
 const CT_EMO = ['🔥', '😤', '😂', '💀', '👏'];
 const CT = { root: null, ws: null, you: '', list: new Map(), re: new Map(), n: 0, tries: 0, pick: '', d: null, sides: [], state: 'off', pics: [], sending: false };
 const ctMe = () => { const v = LS_JSON('fc-chat') || {}; return /^[0-9a-f]{32}$/.test(v.k || '') ? v : { ...v, k: '' }; };
@@ -22,14 +22,22 @@ function ctPlays() {
   return out.slice(-8);
 }
 const ctMuted = () => new Set(ctMe().mute || []);
+// opened from a game, the chat shows only what was said about that game: messages tagged with the same matchup,
+// sent from 6 hours before tip-off to 8 hours after (so a rematch later in the week, or the same letters in another
+// league, stay out). Opened from the More menu it shows everything
+function ctHere(m) {
+  if (!CT.sides.length) return true; if (m.g !== ctGame()) return false;
+  const tip = Date.parse(CT.d?.header?.competitions?.[0]?.date || '');
+  return !tip || (m.at > tip - 6 * 36e5 && m.at < tip + 8 * 36e5);
+}
 function ctChips(id, always) {
   const t = CT.re.get(id), list = CT_EMO.map((e, i) => [e, t?.get(e)?.size || 0, !!t?.get(e)?.has(CT.you), i]).filter(([, n, , i]) => n || CT.pick === id || (always && i < 2));
   return list.length ? `<div class="ct-rx">${list.map(([e, n, mine]) => `<button data-ctre="${esc(id)}|${e}" class="${mine ? 'me' : ''}" aria-pressed="${mine}">${e}${n ? ` ${n}` : ''}</button>`).join('')}</div>` : '';
 }
 function ctList() {
-  const mute = ctMuted(), msgs = [...CT.list.values()].filter(m => !mute.has(m.u));
+  const mute = ctMuted(), msgs = [...CT.list.values()].filter(m => !mute.has(m.u) && ctHere(m));
   const items = [...msgs.map(m => ({ at: m.at, m })), ...ctPlays().map(p => ({ at: p.at, p }))].sort((a, b) => a.at - b.at);
-  return items.map(x => x.p ? ctPlay(x.p, ctChips) : ctMsg(x.m)).join('') + (msgs.length ? '' : CT.state === 'on' ? '<p class="ct-none">Nobody has said anything this week. Go first.</p>' : '');
+  return items.map(x => x.p ? ctPlay(x.p, ctChips) : ctMsg(x.m)).join('') + (msgs.length ? '' : CT.state === 'on' ? `<p class="ct-none">${CT.sides.length ? 'Nobody has said anything about this game yet' : 'Nobody has said anything this week'}. Go first.</p>` : '');
 }
 function ctPlay({ id, p, tie, ahead }, rx) {
   const s = CT.sides.find(s => String(s.id) === String(p.team?.id)), sc = `${CT.sides[0].abbr} ${p.awayScore}, ${CT.sides[1].abbr} ${p.homeScore}`;
