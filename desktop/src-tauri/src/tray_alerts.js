@@ -1,5 +1,5 @@
 // Alerts while Fullcourt sits in the tray with its window closed (so the web view, most of the app's memory, is gone).
-// The rules are the phone-alert service's own (netlify/push/alerts.mjs and extras.mjs), run here for this one PC
+// The rules are the phone-alert service's own (api/push/alerts.mjs and extras.mjs), run here for this one PC
 // instead of for every subscriber. The app (src/alerts.rs) runs this in a small JavaScript engine, does the network
 // reads itself and shows what comes back as Windows notifications. One pass, in three steps:
 //   fc.plan(now)               the scoreboards to read, as [{ lg, url }] (none: nothing is switched on)

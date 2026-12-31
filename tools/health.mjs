@@ -165,7 +165,9 @@ await espn('College rankings', `${SITE}/mens-college-basketball/rankings`, d => 
 const core = s => s.match(/assets\/core\.([a-z0-9]+)\.js/)?.[1] || null;
 const want = core(readFileSync('index.html', 'utf8'));
 const commitAge = await (async () => { try { const c = await (await ghApi('/commits/main')).json(); return (now - Date.parse(c.commit.committer.date)) / 60e3; } catch (e) { return 999; } })();
-const SITES = [['Netlify', 'https://nbafullcourty.netlify.app/'], ['Cloudflare Pages', 'https://fullcourt-46z.pages.dev/'], ['GitHub Pages', 'https://larosa023.github.io/fullcourt/']];
+// Fullcourt's own service (alerts, sync, chat): wherever the site itself says it is
+const SERVICE = /FC_API = '([^']+)'/.exec(readFileSync('src/core.js', 'utf8'))?.[1] || '';
+const SITES = [...(/netlify/.test(SERVICE) ? [['Netlify', SERVICE + '/']] : []), ['Cloudflare Pages', 'https://fullcourt-46z.pages.dev/'], ['GitHub Pages', 'https://larosa023.github.io/fullcourt/']];
 for (const [name, url] of SITES) {
   try {
     const r = await req(url + 'index.html?t=' + now, { headers: { origin: 'http://tauri.localhost' }, cache: 'no-store' }), html = await r.text(), got = core(html);
@@ -184,17 +186,17 @@ for (const [name, url] of SITES) {
   } catch (e) { add('sites', name, false, e.message); }
 }
 
-// sync between devices and phone alerts, both kept on Netlify: a test copy is really saved, read back, and an
+// sync between devices and phone alerts, on Fullcourt's own service: a test copy is really saved, read back, and an
 // out-of-date save has to be turned away. Right after a push the newest functions may still be on their way
 {
-  const URL_ = 'https://nbafullcourty.netlify.app/api/', id = '0'.repeat(63) + '1';
+  const URL_ = SERVICE + '/api/', id = '0'.repeat(63) + '1';
   const ask = async b => { const r = await req(URL_ + 'sync', { method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://larosa023.github.io' }, body: JSON.stringify({ id, ...b }) }); return { s: r.status, cors: r.headers.get('access-control-allow-origin'), ...(await r.json()) }; };
   const trySync = async () => {
     const a = await ask({ op: 'get', v: -1 }), data = 'check.' + now; if (!a.ok) throw new Error(a.error || `HTTP ${a.s}`);
     const w = await ask({ op: 'put', base: a.v, data }); if (!w.ok) throw new Error(`couldn't save (HTTP ${w.s})`);
     const b = await ask({ op: 'get', v: -1 }); if (b.data !== data || b.v !== a.v + 1) throw new Error("what was saved didn't come back");
     const old = await ask({ op: 'put', base: a.v, data: 'old' }); if (old.s !== 409) throw new Error(`an out-of-date save wasn't turned away (HTTP ${old.s})`);
-    if (a.cors !== '*') throw new Error('the site and the apps are not allowed to call it');
+    if (a.cors !== '*' && a.cors !== 'https://larosa023.github.io') throw new Error('the site and the apps are not allowed to call it');
   };
   let err = null; for (let i = 0; i < (EVENT === 'push' ? 14 : 2); i++) { try { await trySync(); err = null; break; } catch (e) { err = e; await new Promise(r => setTimeout(r, 15e3)); } }
   add('sites', 'Device sync', !err, err ? err.message : 'saving and reading back works');

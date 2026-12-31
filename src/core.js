@@ -60,6 +60,8 @@ const lsKey = k => LGK === 'nba' ? k : `${k}-${LGK}`;
 const HIS = IS_F ? 'her' : 'his', HE = IS_F ? 'She' : 'He', HES = IS_F ? "she's" : "he's";
 // college scoreboards only list featured games unless asked for all of Division I
 const SB_QS = IS_C ? '&groups=50&limit=500' : '';
+// Fullcourt's own service (api/): phone alerts, sync and chat
+const FC_API = 'https://nbafullcourty.netlify.app', CHAT_ON = !/netlify/.test(FC_API);
 const API = `https://site.api.espn.com/apis/site/v2/sports/basketball/${LG}`;
 const API2 = `https://site.api.espn.com/apis/v2/sports/basketball/${LG}`;
 const WEB = `https://site.web.api.espn.com/apis/common/v3/sports/basketball/${LG}`;
@@ -1913,7 +1915,7 @@ async function openGame(id, opts = {}) {
       main += recapHTML(d, sides) + notableCard(d) + clipsCard(clips, live);
       if (live) side += oddsCard(gameOdds(d, id), sides, 'Line', `Updated ${esc(fmtTime(new Date().toISOString()))}. Shows in-game prices when the sportsbook posts them.`);
       main += `<div class="card"><div class="tabs hs" role="tablist" data-drag>
-        ${[['box', 'Box score'], ['court', 'Court'], ['shots', 'Shot chart'], ['team', 'Team stats'], ['plays', 'Play-by-play'], ['lead', 'Leaders'], ['rot', 'Rotation'], ['ast', 'Assists']].map(([k, t]) => `<button role="tab" data-gtab="${k}" aria-selected="${tab === k}">${t}</button>`).join('')}
+        ${[['box', 'Box score'], ...(CHAT_ON ? [['chat', 'Chat']] : []), ['court', 'Court'], ['shots', 'Shot chart'], ['team', 'Team stats'], ['plays', 'Play-by-play'], ['lead', 'Leaders'], ['rot', 'Rotation'], ['ast', 'Assists']].map(([k, t]) => `<button role="tab" data-gtab="${k}" aria-selected="${tab === k}">${t}</button>`).join('')}
       </div><div class="pane" id="gpane"></div></div>`;
     }
     // head to head over the last few seasons (filled in once the team schedules load; kept so refreshes don't flicker)
@@ -1966,12 +1968,13 @@ async function openGame(id, opts = {}) {
         pane._h = h;
         if (xs.some(Boolean)) { const now = $$(SX, pane); if (now.length === xs.length) now.forEach((el, i) => { if (xs[i]) el.scrollLeft = xs[i]; }); }
       };
-      if (tab === 'court' || tab === 'rot' || tab === 'ast') pane._h = null;
+      if (tab === 'court' || tab === 'rot' || tab === 'ast' || tab === 'chat') pane._h = null;
       if (tab !== 'shots') pane._shots = null; // opening the Shots tab again plays the landing again
       if (tab === 'box') { const was = live && pane._tabWas === 'box' ? boxSnap(pane) : null; put(boxScore(d, sides, boxSide, boxSort)); boxGlow(pane, was); boxMoments(pane, live); }
       if (tab === 'box' && focusPid) { const row = $(`tr[data-player="${focusPid}"]`, pane); if (row) { row.classList.add('focus'); if (!focusDone) { focusDone = true; requestAnimationFrame(() => row.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' })); } } }
       if (tab === 'shots') { put(shotChart(d, sides, shotF)); shotsIn(pane, JSON.stringify(shotF) + id); }
       if (tab === 'court') { if (!pane.firstChild) pane.innerHTML = '<div class="sk" style="height:420px;border-radius:12px"></div>'; lazy('chalk').then(m => { if (pane.isConnected && tab === 'court') m.drawChalk(pane, d, sides, id, live); }).catch(() => { pane.innerHTML = '<div class="empty" style="border:0"><b>The court didn\'t load</b></div>'; }); }
+      if (tab === 'chat') lazy('chat').then(m => { if (pane.isConnected && tab === 'chat') m.drawChat(pane, d, sides, id); }).catch(() => { if (tab === 'chat') pane.innerHTML = '<p class="out-none">The chat is unavailable right now.</p>'; });
       if (tab === 'team') put(teamCompare(d, sides));
       if (tab === 'plays') put(playsList(d, sides, lastPlayId, plF));
       if (tab === 'lead') put(gameLeaders(d));
@@ -4075,7 +4078,7 @@ async function toggleAlerts() {
    Fullcourt is on the Home Screen), this device signs up with the alert service on Netlify
    (netlify/functions/push-*.mjs), which watches the scoreboard every minute and sends the alerts itself. The page
    then stops sending its own, so nothing arrives twice. The Windows app keeps its own alerts (it runs in the tray). */
-const PUSH_API = /\.netlify\.app$/.test(location.hostname) ? '/api/push' : 'https://nbafullcourty.netlify.app/api/push';
+const PUSH_API = `${FC_API}/api/push`;
 const canPush = () => !IS_APP && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 const pushOn = () => lsGet('fc-push') === '1' && canPush();
 // what this device asks for: the team in each league whose alerts are on, whether it wants every close finish, and
@@ -4120,9 +4123,12 @@ async function pushSync() {
   const has = sub?.options?.applicationServerKey; if (sub && has && bytesB64u(has) !== key) { key = await pushKey(true); if (bytesB64u(has) !== key) { await sub.unsubscribe().catch(() => {}); sub = null; } }
   if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uBytes(key) });
   const ok = (await pushPost('subscribe', { subscription: sub.toJSON(), ...prefs })).ok;
+  if (ok) lsSet('fc-push-home', FC_API);
   lsSet('fc-push', ok ? '1' : null); lsSet('fc-push-at', ok ? String(Date.now()) : null); lsSet('fc-push-sig', ok ? JSON.stringify(prefs) : null);
   return ok;
 }
+// the service moved: phones only take messages signed by the key they signed up with, so sign up again with the new one
+if (lsGet('fc-push') === '1' && lsGet('fc-push-home') !== FC_API) { lsSet('fc-push-key', null); setTimeout(() => pushSync().then(ok => { if (ok) lsSet('fc-push-home', FC_API); }).catch(() => {}), 3000); }
 // once a day, re-confirm the sign-up (phones renew them now and then, and this keeps the team current)
 if (lsGet('fc-push') === '1') setTimeout(() => { if (Date.now() - (+lsGet('fc-push-at') || 0) > 86400e3) pushSync().catch(() => {}); }, 8000);
 /* Windows app: while the window is closed to the tray (it really closes, to free its memory), the app itself sends

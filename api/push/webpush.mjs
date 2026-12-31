@@ -4,7 +4,7 @@
 //     (Apple, Google, Mozilla, Microsoft) knows it comes from the site the phone subscribed to. Phones only accept
 //     messages signed with the key they subscribed with, so a leaked subscription can't be used by anyone else.
 //   Message encryption (RFC 8291, "aes128gcm"): only the phone can read the message; the push service can't.
-import { createECDH, createHmac, createCipheriv, generateKeyPairSync, createPrivateKey, randomBytes, sign } from 'node:crypto';
+import { createECDH, createHmac, createCipheriv, generateKeyPairSync, randomBytes, webcrypto } from 'node:crypto';
 
 const b64u = buf => Buffer.from(buf).toString('base64url');
 const unb64u = s => Buffer.from(String(s).replace(/=+$/, ''), 'base64url');
@@ -17,12 +17,13 @@ export function newVapidKeys() {
 }
 
 const tokens = new Map(); // one signed token per push service, reused for a few hours
-function vapidHeader(endpoint, keys, subject) {
+async function vapidHeader(endpoint, keys, subject) {
   const aud = new URL(endpoint).origin, hit = tokens.get(aud), now = Math.floor(Date.now() / 1000);
   if (hit && hit.exp - now > 3600) return hit.header;
   const exp = now + 12 * 3600;
   const head = b64u(JSON.stringify({ typ: 'JWT', alg: 'ES256' })), body = b64u(JSON.stringify({ aud, exp, sub: subject }));
-  const sig = sign('sha256', Buffer.from(`${head}.${body}`), { key: createPrivateKey({ key: keys.privateKey, format: 'jwk' }), dsaEncoding: 'ieee-p1363' });
+  const { kty, crv, x, y, d } = keys.privateKey, alg = { name: 'ECDSA', namedCurve: 'P-256', hash: 'SHA-256' };
+  const sig = await webcrypto.subtle.sign(alg, await webcrypto.subtle.importKey('jwk', { kty, crv, x, y, d }, alg, false, ['sign']), Buffer.from(`${head}.${body}`));
   const header = `vapid t=${head}.${body}.${b64u(sig)}, k=${keys.publicKey}`;
   tokens.set(aud, { exp, header });
   return header;
@@ -49,7 +50,7 @@ export async function sendPush(sub, message, { keys, subject, ttl = 600, fetchIm
   try {
     const r = await fetchImpl(sub.endpoint, {
       method: 'POST',
-      headers: { TTL: String(ttl), Urgency: 'high', 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', Authorization: vapidHeader(sub.endpoint, keys, subject) },
+      headers: { TTL: String(ttl), Urgency: 'high', 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', Authorization: await vapidHeader(sub.endpoint, keys, subject) },
       body: encrypt(sub, JSON.stringify(message)),
       signal: AbortSignal.timeout(8000),
     });

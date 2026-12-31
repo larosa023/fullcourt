@@ -1,9 +1,8 @@
-// The phone-alert service, shared by the two Netlify functions: netlify/functions/push-api.mjs (the page subscribes,
-// changes its team, asks for a test) and netlify/functions/push-check.mjs (runs every minute and sends the alerts).
-// Everything is kept in a Netlify Blobs store named "push":
-//   vapid        the site's signing key, made on first use; it never leaves Netlify
+// The phone-alert service: the page subscribes, changes its team or asks for a test, and once a minute check() reads
+// the scoreboard and sends the alerts that are due (api/worker.mjs runs both). What the store holds:
+//   vapid        the site's signing key, made on first use; it never leaves the store
 //   sub/<hash>   one per phone or browser: its push address, the teams it follows, whether it wants every close finish,
-//                its players and its open tracked bets (netlify/push/extras.mjs)
+//                its players and its open tracked bets (api/push/extras.mjs)
 //   state        what each of today's games looked like a minute ago, and when the checker may next sleep until
 //   log          the last few alerts sent (titles only), for the status page
 import { createHash } from 'node:crypto';
@@ -11,7 +10,7 @@ import { newVapidKeys, sendPush } from './webpush.mjs';
 import { LEAGUES, scoreboardUrl, dayET, slim, step, messageFor, idleFor } from './alerts.mjs';
 import { cleanPlayers, cleanBets, playerAlerts, betAlerts, gamesToRead, injuryAlerts, injuryLeagues, injuryMap } from './extras.mjs';
 
-export const SUBJECT = 'https://nbafullcourty.netlify.app'; // who's sending, as push services ask
+export const SUBJECT = 'https://larosa023.github.io/fullcourt/'; // who's sending, as push services ask
 const MAX_SUBS = 500;
 // the push services phones and browsers use; nothing else is ever contacted
 const PUSH_HOSTS = /^(web\.push\.apple\.com|fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|push\.services\.mozilla\.com|[a-z0-9-]+\.notify\.windows\.com|[a-z0-9.-]+\.push\.apple\.com)$/;

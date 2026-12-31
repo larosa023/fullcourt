@@ -1,12 +1,12 @@
 //! The rules behind the tray alerts, run in a small JavaScript engine (QuickJS). They're the phone-alert service's
-//! own files (netlify/push/alerts.mjs and extras.mjs, built into the app), driven by tray_alerts.js for this one PC.
+//! own files (api/push/alerts.mjs and extras.mjs, built into the app), driven by tray_alerts.js for this one PC.
 //! This file only carries text in and out; the network reads and the notifications are in alerts.rs.
 
 use rquickjs::loader::{BuiltinLoader, BuiltinResolver};
 use rquickjs::{Context, Function, Module, Object, Runtime};
 
-const ALERTS: &str = include_str!("../../../netlify/push/alerts.mjs");
-const EXTRAS: &str = include_str!("../../../netlify/push/extras.mjs");
+const ALERTS: &str = include_str!("../../../api/push/alerts.mjs");
+const EXTRAS: &str = include_str!("../../../api/push/extras.mjs");
 const DRIVER: &str = include_str!("tray_alerts.js");
 
 pub struct Engine {

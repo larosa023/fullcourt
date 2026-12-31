@@ -1,4 +1,4 @@
-// Phone alerts, the page's side (see netlify/push/service.mjs):
+// Phone alerts, the page's side (see api/push/service.mjs):
 //   GET  /api/push/key          the site's public signing key, which a phone subscribes with
 //   GET  /api/push/status       is the checker running, how many are signed up, the last alerts sent
 //   POST /api/push/subscribe    { subscription, teams: { nba: '18' }, any: false }  sign up, or change the team
@@ -6,7 +6,7 @@
 //   POST /api/push/test         { endpoint }  send this phone a test alert
 // Any of the site's copies (Netlify, Cloudflare, GitHub Pages) can call these, so the answers allow other origins.
 import { getStore } from '@netlify/blobs';
-import { vapid, cleanSub, saveSub, subKey, sendTest, status } from '../push/service.mjs';
+import { vapid, cleanSub, saveSub, subKey, sendTest, status } from '../../api/push/service.mjs';
 
 export const config = { path: '/api/push/*' };
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'content-type' };

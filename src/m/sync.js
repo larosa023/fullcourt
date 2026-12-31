@@ -3,8 +3,8 @@
    tracked bets, stars, teams, picks, saved filters, mock drafts, trades and Scores page layout. What's sent is
    encrypted here with a key made from the code, and the code itself is never sent (netlify/sync/service.mjs keeps the
    result). Look and feel (theme, text size) and alerts stay with each device. */
-const SYNC_URL = /\.netlify\.app$/.test(location.hostname) ? '/api/sync' : 'https://nbafullcourty.netlify.app/api/sync';
-const SY_KEY = /^fc-(?:(?:bets|watch|fav|picks|bd-saved)(?:-(?:wnba|ncaam|ncaaw))?|bd-stars|trades|mock:.+|prefs|home|perf|book-state)$/;
+const SYNC_URL = `${FC_API}/api/sync`;
+const SY_KEY = /^fc-(?:(?:bets|watch|fav|picks|bd-saved)(?:-(?:wnba|ncaam|ncaaw))?|bd-stars|chat|trades|mock:.+|prefs|home|perf|book-state)$/;
 const SY_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const syState = () => LS_JSON('fc-sync');
 const sySave = st => lsSet('fc-sync', st ? JSON.stringify(st) : null);
@@ -50,14 +50,15 @@ function syMergeAll(b, l, r) {
 }
 
 /* the code makes two things: the name the copy is kept under, and the key it's locked with */
-const syKeys = {};
-async function syKeysFor(code) {
-  if (syKeys.code === code) return syKeys;
+// (the chat makes its own pair the same way, from its room's code)
+const syKeys = new Map();
+async function syKeysFor(code, salt = 'fullcourt-sync-1') {
+  const had = syKeys.get(salt + code); if (had) return had;
   const te = new TextEncoder(), root = await crypto.subtle.importKey('raw', te.encode(code), 'HKDF', false, ['deriveBits', 'deriveKey']);
-  const how = info => ({ name: 'HKDF', hash: 'SHA-256', salt: te.encode('fullcourt-sync-1'), info: te.encode(info) });
+  const how = info => ({ name: 'HKDF', hash: 'SHA-256', salt: te.encode(salt), info: te.encode(info) });
   const id = [...new Uint8Array(await crypto.subtle.deriveBits(how('id'), root, 256))].map(x => x.toString(16).padStart(2, '0')).join('');
   const key = await crypto.subtle.deriveKey(how('key'), root, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
-  return Object.assign(syKeys, { code, id, key });
+  const made = { code, id, key }; syKeys.set(salt + code, made); return made;
 }
 const syB64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode(...u8.subarray(i, i + 8192)); return btoa(s); };
 const syUn64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
@@ -80,6 +81,7 @@ const syRaw = () => syCanon(sySnap());
 /* One round: get the other devices' copy if it's newer, merge, send ours if it adds anything. One page at a time. */
 async function syRound() {
   let st = syState(); if (!st?.code) return 'off';
+  if (st.home !== FC_API) st = { ...st, v: 0, home: FC_API }; // the service moved: its version numbers start over
   const { id, key } = await syKeysFor(st.code);
   let got = await syAsk({ op: 'get', id, v: st.v || 0 });
   for (let n = 0; n < 5; n++) {
