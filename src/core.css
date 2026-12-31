@@ -349,7 +349,7 @@ table.odds-t { width: 100%; border-collapse: collapse; font-size: 13.5px; table-
   .side .side-tabs { display: flex; flex: none; margin-bottom: 12px; }
   .side .side-tabs[hidden] { display: none; }
   .side-tabs button { flex: 1; padding: 6px 8px; font-size: 12.5px; }
-  .side-body { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; margin-right: -8px; padding-right: 8px; }
+  .side-body { flex: 0 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; margin-right: -8px; padding-right: 8px; }
   .side-body > .panel { background: none; border: 0; border-radius: 0; padding: 0; }
   .side-body > .panel:not(.on) { display: none; }
   .side-body > .panel > h3 { justify-content: flex-end; margin-bottom: 6px; min-height: 18px; }
@@ -1410,7 +1410,7 @@ html.switching .mast, html.switching .mast * { transition: color .22s ease, back
 .pk-t.on { border-color: var(--accent); background: color-mix(in oklab, var(--accent) 12%, var(--surface)); }
 .pk-t.right { border-color: var(--win); background: color-mix(in oklab, var(--win) 14%, var(--surface)); }
 .pk-t.wrong { border-color: var(--loss); background: color-mix(in oklab, var(--loss) 12%, var(--surface)); }
-.pk-st { text-align: right; font-family: var(--mono); font-size: 11px; color: var(--muted); white-space: nowrap; }
+.pk-st { text-align: right; font-family: var(--mono); font-size: 11px; line-height: 1.25; color: var(--muted); min-width: 0; overflow-wrap: anywhere; }
 .pk-live { color: var(--live); }
 .pk-res { display: inline-block; font-weight: 700; font-size: 14px; font-family: var(--body); }
 .pk-res.w { color: var(--win); } .pk-res.l { color: var(--loss); }
