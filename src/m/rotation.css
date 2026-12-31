@@ -103,3 +103,4 @@ button.rot-row:hover { background: var(--surface-2); }
 .lu-qr b, .lu-qf b { text-align: right; font-variant-numeric: tabular-nums; font-weight: 650; }
 .lu-qf { display: flex; justify-content: space-between; margin-top: 8px; padding-top: 7px; border-top: 1px solid var(--line); font-weight: 600; }
 .lu-qn { margin: 0; color: var(--muted); }
+.rot-track u { transform-origin: left; }

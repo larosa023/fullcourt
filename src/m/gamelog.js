@@ -27,7 +27,7 @@ async function fillLog(card, id) {
     const tot = A ? [mins, `<b>${sum('pts')}</b>`, '', '', sumA('fg', 1), sumA('tp', 1), sumA('ft', 1), `${sum('ast')}/${sum('tov')}`]
       : [mins, `<b>${sum('pts')}</b>`, sum('reb'), sum('ast'), sum('stl'), sum('blk'), sum('tov'), shot('fg'), shot('tp'), shot('ft')];
     if (!A) foot.splice(7, 3, ...['fg', 'tp', 'ft'].map(k => { const a = sumA(k, 1); return a ? (sumA(k, 0) / a * 100).toFixed(1) + '%' : '–'; }));
-    box.innerHTML = `<div class="car-top"><span class="eyebrow">${A ? 'TS% true shooting · eFG% effective FG' : 'Tap a game to open it'}</span>${advBtn()}</div><div class="tx-chips">${FILTERS.map(([k, l]) => `<button class="chip sm" data-logf="${k}" aria-pressed="${k === f}">${l}<em>${log.filter(test[k]).length}</em></button>`).join('')}</div>
+    box.innerHTML = `${ptsStrip(log.slice(0, 30).reverse().map(g => ({ v: +g.pts, t: (g.date ? fmtShortDate(g.date) : '') + ' ' + (g.atVs === '@' ? '@' : 'vs') + ' ' + (g.opp || '') })), 'Points, last ' + Math.min(30, log.length) + ' games')}<div class="car-top"><span class="eyebrow">${A ? 'TS% true shooting · eFG% effective FG' : 'Tap a game to open it'}</span>${advBtn()}</div><div class="tx-chips">${FILTERS.map(([k, l]) => `<button class="chip sm" data-logf="${k}" aria-pressed="${k === f}">${l}<em>${log.filter(test[k]).length}</em></button>`).join('')}</div>
       ${rows.length ? `<div class="box-wrap drag-x" data-drag><table class="split-tbl car-tbl log-tbl">
         <thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead>
         <tbody>${shown.map(g => `<tr data-game="${esc(g.id)}"><td><span class="log-d"><b>${esc(g.date ? fmtShortDate(g.date) : '')}</b><button class="pl-sh" data-pgshare="${esc(g.id)}:${esc(id)}" title="Share this game's stat line as an image" aria-label="Share stat line">${SHARE_ICON}</button></span></td><td><span class="car-tm">${esc(g.atVs === '@' ? '@' : 'vs')} ${g.opp ? logo(g.opp, 32) : ''}${esc(g.opp)}</span></td><td><span class="${g.res === 'W' ? 'strk-w' : g.res === 'L' ? 'strk-l' : ''}">${esc(g.res)}</span> ${esc(g.score)}</td>${cells(g).map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</tbody>
@@ -36,6 +36,7 @@ async function fillLog(card, id) {
       </table></div>
       ${rows.length > LIMIT ? `<button class="btn ghost car-more" data-logmore>${all ? 'Show fewer games' : `Show all ${rows.length} games`}</button>` : ''}` : '<p class="car-none">No games match.</p>'}`;
     wireDrag(box);
+    barsRise(box);
   };
   box.addEventListener('click', e => {
     const b = e.target.closest('[data-logf]'); if (b) { f = b.dataset.logf; all = false; const x = $('.tx-chips', box).scrollLeft; draw(); $('.tx-chips', box).scrollLeft = x; return; }

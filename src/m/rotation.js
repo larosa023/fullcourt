@@ -132,6 +132,15 @@ function drawRotation(pane, d, sides) {
   pane.innerHTML = `<div class="rot">${sides.map(team).join('')}</div>
     <p class="rot-note">Bars show when each player was on the floor, from the play-by-play's substitutions. Starters are marked with a dot.</p>
     ${LU ? `<div class="lu-wrap">${sides.map(luTeam).join('')}</div><p class="rot-note">Each team's most-used five-man units: how long they played together and the score while they were out there.</p>` : ''}`;
+  const gid = String(d?.header?.id || ''); if (pane._rotIn !== gid) { pane._rotIn = gid; rotIn(pane); }
+}
+// the first time a game's rotation opens, each player's bars draw left to right through the game, stint by stint, as if
+// the clock were running, and the minutes count up beside them. A live refresh just adds the new minutes.
+function rotIn(pane) {
+  if (!canMove()) return;
+  const D = 1600;
+  $$('.rot-track u', pane).forEach(u => { const a = parseFloat(u.style.left) / 100, w = parseFloat(u.style.width) / 100; u.animate([{ transform: 'scaleX(0)' }, { transform: 'none' }], { duration: Math.max(120, w * D), delay: 100 + a * D, easing: 'linear', fill: 'backwards' }); });
+  countUp($$('.rot-row:not(.rot-axis) .rot-m', pane));
 }
 
 /* ---------------- Assists ---------------- */

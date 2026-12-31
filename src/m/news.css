@@ -6,3 +6,4 @@
 .news li:last-child { border-bottom: 0; }
 .news li b { font-weight: 650; font-size: 14px; }
 .news li span { font-size: 13px; color: var(--muted); line-height: 1.5; }
+.news-date em { display: inline-block; }

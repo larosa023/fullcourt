@@ -54,6 +54,7 @@ async function fillShots(car, pid) {
         </div>
       </div>`;
     $$('.seg', box).forEach(placeKnob);
+    if (view === 'zones') zonesIn(box);
   };
   car.addEventListener('click', e => {
     const a = e.target.closest('button[data-spn]'), b = e.target.closest('button[data-spv]');
@@ -61,4 +62,13 @@ async function fillShots(car, pid) {
     if (b) { e.stopPropagation(); if (b.dataset.spv !== view) { view = b.dataset.spv; draw(); } }
   });
   await draw();
+}
+// the zones warm up to their colours one at a time, from the rim out, each with a small swell
+function zonesIn(box) {
+  if (!canMove()) return;
+  $$('.sp-court .zn', box).forEach((z, n) => {
+    const c = $('circle', z), fill = getComputedStyle(c).fill;
+    c.animate([{ fill: 'var(--surface-3)', transform: 'scale(.6)' }, { fill, transform: 'scale(1.12)', offset: .6 }, { fill, transform: 'none' }], { duration: 560, delay: 150 + n * 140, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' });
+    $$('text', z).forEach(t => t.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 330 + n * 140, fill: 'backwards' }));
+  });
 }

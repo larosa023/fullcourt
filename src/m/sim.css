@@ -114,3 +114,5 @@
   .sx-dist { height: 120px; gap: 2px; }
   .sx-dist em { font-size: 0; }
 }
+.sx-tbl td.sx-p::before { transform-origin: left; }
+.sx-fav i { transform-origin: left; }

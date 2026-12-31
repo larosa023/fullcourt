@@ -1,6 +1,14 @@
 /* ---------------- what's new ---------------- */
 // newest first; bump the first entry's id when adding updates so the dot shows again
 const UPDATES = [
+  { id: '2026-12-31b', date: 'Dec 31', items: [
+    ['Award races move', 'When an award ladder updates, the players who moved slide from their old spot to their new one and show how far they went since you last looked.'],
+    ['Playoff odds fill in', 'Open playoff odds and the favourites\' bars fill with their numbers counting up, then the table shades in row by row.'],
+    ['Shot zones heat up', 'On a player\'s shot profile, each zone warms up to its hot or cold colour one at a time, from the rim out.'],
+    ['Rotation draws in', 'A game\'s rotation draws each player\'s minutes left to right through the game, stint by stint.'],
+    ['Points over time', 'Game logs and career stats now open with a strip of points bars that rise one after another, with the best game or season marked.'],
+    ['What\'s new slides in', 'Anything added since you last looked here slides in, and its tag pulses.'],
+  ] },
   { id: '2026-12-31a', date: 'Dec 31', items: [
     ['A new way to open', 'The first time you open the Windows app each day, the logo draws itself like a court and opens onto your scores. Every other open is as quick as before.'],
     ['Switching leagues', 'The page closes and the new league opens out of the logo: a bouncing ball for the WNBA, a bracket for men\'s college, a pennant for women\'s college, and the court for the NBA. Links to a league now show its colours right away too.'],
@@ -446,12 +454,23 @@ const UPDATES = [
 ];
 function openNews() {
   const sheet = openSheet("What's new");
+  const seen = UPDATES.findIndex(u => u.id === lsGet(NEWS_KEY)), fresh = seen > 0 ? seen : 0; // entries added since your last visit
   sheet.body.innerHTML = `<div class="news">${UPDATES.map((u, i) => `
-    <section class="news-day enter" style="--i:${i}">
-      <div class="news-date"><span>${esc(u.date)}</span>${i === 0 ? '<em>Latest</em>' : ''}</div>
+    <section class="news-day ${i < fresh ? 'news-fresh' : 'enter'}" style="--i:${i}">
+      <div class="news-date"><span>${esc(u.date)}</span>${i === 0 ? '<em>Latest</em>' : i < fresh ? '<em>New</em>' : ''}</div>
       <ul>${u.items.map(([t, d, l]) => `<li><b>${esc(t)}</b><span>${esc(d)}${l ? ` <a href="${esc(l[1])}" target="_blank" rel="noopener">${esc(l[0])} →</a>` : ''}</span></li>`).join('')}</ul>
     </section>`).join('')}</div>`;
+  if (fresh) newsIn(sheet.body);
   lsSet(NEWS_KEY, UPDATES[0].id);
   markNews();
+}
+// what's new since you last looked slides in, line by line, and its tag pulses; the rest arrives as before
+function newsIn(root) {
+  if (!canMove()) return;
+  const items = $$('.news-fresh li', root).slice(0, 14), end = 120 + items.length * 60;
+  items.forEach((li, n) => li.animate([{ opacity: 0, transform: 'translateX(-24px)' }, { opacity: 1, transform: 'none' }], { duration: 460, delay: 120 + n * 60, easing: 'cubic-bezier(.2,.9,.25,1)', fill: 'backwards' }));
+  $$('.news-fresh .news-date em', root).forEach(e => e.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18)', offset: .3 }, { transform: 'scale(1)', offset: .6 }, { transform: 'scale(1.1)', offset: .8 }, { transform: 'scale(1)' }], { duration: 1400, delay: end }));
+  const c = 'color-mix(in oklab, var(--accent) ';
+  $$('.news-fresh ul', root).forEach(u => u.animate([{ boxShadow: `0 0 0 0 ${c}0%, transparent)` }, { boxShadow: `0 0 0 2px ${c}55%, transparent)`, offset: .3 }, { boxShadow: `0 0 0 0 ${c}0%, transparent)` }], { duration: 1600, delay: end }));
 }
 

@@ -292,6 +292,23 @@ function confetti(card, colors) {
     p.animate([{ transform: 'translate(-50%,-50%) rotate(0)', opacity: 1 }, { transform: `translate(calc(-50% + ${dx * .6}px), calc(-50% + ${up}px)) rotate(${rot / 2}deg)`, opacity: 1, offset: .3 }, { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${fall}px)) rotate(${rot}deg)`, opacity: 0 }], { duration: 1500 + Math.random() * 500, delay: Math.random() * 120, easing: 'cubic-bezier(.2,.6,.4,1)', fill: 'both' }).onfinish = () => p.remove();
   }
 }
+// a small strip of points bars (game log, career), oldest first, with the best one marked
+function ptsStrip(vals, label) {
+  const v = vals.filter(x => Number.isFinite(x.v)); if (v.length < 3) return '';
+  const max = Math.max(...v.map(x => x.v)) || 1, hi = v.findIndex(x => x.v === max);
+  return `<div class="pts-cap">${esc(label)}</div><div class="pts-strip" aria-hidden="true">${v.map((x, i) => `<i${i === hi ? ` class="hi" data-v="${esc(String(x.v))}"` : ''} style="height:${Math.max(3, x.v / max * 100).toFixed(1)}%" title="${esc(x.t)}: ${esc(String(x.v))}"></i>`).join('')}</div>`;
+}
+// the first time a points strip shows, its bars rise one after another like a timeline and the best one glows.
+// holder remembers that it already played, since the strip itself is redrawn when a filter changes
+function barsRise(holder) {
+  const strip = $('.pts-strip', holder); if (!strip || holder._risen) return; holder._risen = 1;
+  if (!canMove()) return;
+  const bars = $$('i', strip), gap = Math.min(110, 1100 / bars.length), hi = $('i.hi', strip);
+  const all = bars.map((b, n) => b.animate([{ transform: 'scaleY(0)' }, { transform: 'scaleY(1.06)', offset: .7 }, { transform: 'none' }], { duration: 480, delay: 80 + n * gap, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' }));
+  if (hi) all.push(hi.animate([{ boxShadow: '0 0 0 0 transparent' }, { boxShadow: '0 0 14px 2px color-mix(in oklab, var(--accent) 60%, transparent)', offset: .4 }, { boxShadow: '0 0 0 0 transparent' }], { duration: 1100, delay: 300 + bars.length * gap }));
+  all.forEach(a => a.pause());
+  whenSeen(strip, () => all.forEach(a => a.play()));
+}
 // a quick press-and-spring on something you just tapped (a Pick'em pick)
 function springIn(el) { if (el && canMove()) el.animate([{ transform: 'scale(1)' }, { transform: 'scale(.9)', offset: .25 }, { transform: 'scale(1.06)', offset: .6 }, { transform: 'none' }], { duration: 460, easing: 'ease-out' }); }
 // what each game looked like last time it was drawn, so a refresh knows what just happened
@@ -3272,7 +3289,7 @@ function saveImage({ blob, name }) {
   toast('Image saved to your downloads');
 }
 
-const NEWS_LATEST = '2026-12-31a'; // must match the first entry in m/news.js
+const NEWS_LATEST = '2026-12-31b'; // must match the first entry in m/news.js
 const NEWS_KEY = 'fc-news-seen';
 function markNews() { $$('.news-dot').forEach(d => { d.hidden = lsGet(NEWS_KEY) === NEWS_LATEST; }); }
 

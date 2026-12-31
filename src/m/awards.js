@@ -162,5 +162,26 @@ async function renderAward(c) {
       <details class="aw-src"><summary>Sources${updated ? ` · updated ${esc(fmtDay(updated.replace(/-/g, ''), { month: 'short', day: 'numeric' }))}` : ''}</summary><ul>${srcs.map(s => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a><span>${esc(s.via)} · ${esc(fmtDay(s.date.replace(/-/g, ''), { month: 'short', day: 'numeric' }))}</span></li>`).join('')}</ul></details>`
       : `<p class="race-note">Fullcourt's own estimate from ${esc(A.model)}. Not an official ranking.</p>`}</div>
   </div>`;
+  awMoves(body, key, list.map(x => String(x.r.id)));
   requestAnimationFrame(() => requestAnimationFrame(() => $$('.lrow .bar i', body).forEach(i => i.style.width = i.dataset.w + '%')));
+}
+// the ladder after it updates: players who moved since you last looked slide from their old spot to the new one and
+// show how far they went. The first time you open a race there's nothing to compare, so it just arrives as before.
+function awMoves(body, key, ids) {
+  const k = 'fc-aw-' + LGK + '-' + key; let was = null;
+  try { was = JSON.parse(lsGet(k) || 'null'); } catch (e) {}
+  lsSet(k, JSON.stringify(ids));
+  if (!Array.isArray(was) || was.join() === ids.join()) return;
+  const rows = $$('.lrows.award .lrow', body); if (rows.length < 2) return;
+  const h = rows[1].offsetTop - rows[0].offsetTop || rows[0].offsetHeight, move = canMove();
+  rows.forEach((r, i) => {
+    const o = was.indexOf(ids[i]); if (o < 0 || o === i) return;
+    const d = o - i, tag = document.createElement('em');
+    tag.className = 'aw-mv ' + (d > 0 ? 'up' : 'dn'); tag.title = `${d > 0 ? 'Up' : 'Down'} ${Math.abs(d)} since you last looked`; tag.textContent = (d > 0 ? '▲' : '▼') + Math.abs(d);
+    $('.rk', r).append(tag);
+    if (!move) return;
+    r.classList.remove('enter'); r.style.zIndex = d > 0 ? 2 : 1;
+    r.animate([{ transform: `translateY(${d * h}px)` }, { transform: 'none' }], { duration: 750, delay: 250, easing: 'cubic-bezier(.3,.9,.25,1)', fill: 'backwards' }).onfinish = () => { r.style.zIndex = ''; };
+    tag.animate([{ opacity: 0, transform: 'scale(1.8)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 900, easing: 'ease-out', fill: 'backwards' });
+  });
 }

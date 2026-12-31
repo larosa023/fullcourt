@@ -73,6 +73,8 @@ async function renderOdds(wrap) {
     </tbody></table></div>
     <p class="sx-note">${X.odds.local ? `${X.odds.runs.toLocaleString()} simulated seasons, run on this device.` : `${X.odds.runs.toLocaleString()} simulated seasons, updated ${esc(new Date(X.odds.at || D.updated).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}.`} Ratings blend ESPN's Basketball Power Index with Fullcourt's opponent-adjusted scoring margin (recent games count more), credit teams for games their regulars missed, and take injured players out until their expected return. Today's games use the betting line. Standings use the NBA's tiebreakers, then the ${nba ? 'Play-In and ' : ''}playoffs are played out. Tap a team for its seed range, odds over time and what's behind its number.</p>
   </div>`;
+  const fresh = wrap._sxIn !== lg + conf; wrap._sxIn = lg + conf;
+  if (fresh) oddsIn(wrap);
   $$('.tbl-wrap', wrap).forEach(dragScroll);
   const sg = $('.sx-conf', wrap); if (sg) requestAnimationFrame(() => placeKnob(sg));
   if (!wrap._sx) {
@@ -84,6 +86,23 @@ async function renderOdds(wrap) {
       if (e.target.closest('[data-simone]')) simOnce();
     }, true);
   }
+}
+
+// the odds fill in as if the runs were finishing: the favourites' bars grow with their numbers counting along, then
+// the table's cells shade in row by row. Once per league and conference; a refresh just updates the numbers.
+function oddsIn(wrap) {
+  if (!canMove()) return;
+  const D = 1400;
+  $$('.sx-fav', wrap).forEach((f, n) => {
+    const bar = $('i', f), b = $('b', f), to = b.textContent, m = /^(\d+(?:\.\d)?)%$/.exec(to), t0 = performance.now() + 120 + n * 50;
+    bar.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(.35)', offset: .3 }, { transform: 'none' }], { duration: D, delay: 120 + n * 50, easing: 'cubic-bezier(.3,.6,.3,1)', fill: 'backwards' });
+    if (!m) return;
+    const v = +m[1], dp = m[1].includes('.') ? 1 : 0;
+    const step = t => { if (b.textContent === to && t > t0 + D) return; const p = Math.max(0, Math.min(1, (t - t0) / D)); b.textContent = p < 1 ? (v * (1 - (1 - p) ** 2)).toFixed(dp) + '%' : to; if (p < 1) requestAnimationFrame(step); };
+    b.textContent = (0).toFixed(dp) + '%'; requestAnimationFrame(step);
+  });
+  if (!('pseudoElement' in KeyframeEffect.prototype)) return;
+  $$('.sx-tbl tbody tr', wrap).slice(0, 16).forEach((r, n) => $$('td.sx-p', r).forEach((td, c) => td.animate([{ transform: 'scaleX(0)' }, { transform: 'none' }], { pseudoElement: '::before', duration: 420, delay: 500 + n * 45 + c * 30, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' })));
 }
 
 // a small line chart of playoff and title odds by day
