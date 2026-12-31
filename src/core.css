@@ -353,6 +353,9 @@ table.odds-t { width: 100%; border-collapse: collapse; font-size: 13.5px; table-
   .side-body > .panel:not(.on) { display: none; }
   .side-body > .panel > h3 { justify-content: flex-end; margin-bottom: 6px; min-height: 18px; }
   .side-body > .panel > h3 > span:first-child { display: none; }
+  /* the panel's link sits on the same row as its East/West or team switch, when there is one */
+  .side-body > .panel { position: relative; }
+  .side-body > :is(#racePanel, #newsPanel:has(> #newsSeg:not([hidden]))) > h3 { position: absolute; right: 0; top: 9px; margin: 0; min-height: 0; z-index: 1; }
   .side-body .fd.lead img { aspect-ratio: 640 / 300; }
   .side-body .fd img { width: 56px; height: 56px; }
   .side-body .fd b { -webkit-line-clamp: 2; }
