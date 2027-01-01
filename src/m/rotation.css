@@ -155,6 +155,12 @@ button.rot-row:hover { background: var(--surface-2); }
   .lu2-o .lu2-r { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .lu2-o .lu2-r > .lu2-net { grid-column: 1 / -1; }
   .lu2-sort { width: 100%; justify-content: flex-end; }
+  .lu2-r > .lu2-net { order: 9; }
+  /* tiles become a row you swipe through, with the next one peeking in */
+  .lu2-tiles { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 78%; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; padding-bottom: 2px; }
+  .lu2-tiles::-webkit-scrollbar { display: none; }
+  .lu2-tile { scroll-snap-align: start; padding: 11px 13px; }
+  .lu2-tile b { font-size: 26px; }
 }
 
 /* player page On/off */
