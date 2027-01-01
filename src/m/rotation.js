@@ -245,7 +245,7 @@ const luRt = (pts, poss) => poss >= 1 ? pts / poss * 100 : null;
 const luNet = s => { const o = luRt(s.pf, s.op), d = luRt(s.pa, s.dp); return o == null || d == null ? null : o - d; };
 const luAdd = (a, u) => { a.secs += u.secs; a.pf += u.pf; a.pa += u.pa; a.op += u.op || 0; a.dp += u.dp || 0; return a; };
 const luZero = () => ({ secs: 0, pf: 0, pa: 0, op: 0, dp: 0 });
-const luSgn = (v, dp = 1) => v == null ? '–' : `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(dp)}`;
+const luSgn = v => v == null ? '–' : `${v >= 0.05 ? '+' : v <= -0.05 ? '−' : ''}${Math.abs(v).toFixed(1)}`;
 // the same, with the sign apart from the number so the number can count up
 const luSgnH = v => v == null ? '–' : `<i>${v >= 0.05 ? '+' : v <= -0.05 ? '−' : ''}</i>${Math.abs(v).toFixed(1)}`;
 const luCls = v => v == null ? '' : v >= 0.05 ? 'up' : v <= -0.05 ? 'dn' : '';
@@ -269,7 +269,7 @@ function luOnOff(vs) {
   return Object.values(P).map(x => { const a = luNet(x.on), b = luNet(x.off); return Object.assign(x, { netOn: a, netOff: b, swing: a == null || b == null ? null : a - b }); });
 }
 // enough time to take a rating seriously: a unit needs a few minutes a game, a player's swing needs real time both ways
-const luUnitQ = games => Math.max(8, Math.round(games * 1.2)) * 60;
+const luUnitQ = games => { const m = Math.max(8, games * 1.2); return (m > 10 ? Math.round(m / 5) * 5 : Math.round(m)) * 60; };
 const luSwingOk = x => x.on.secs >= Math.max(30, x.gp * 8) * 60 && x.off.secs >= Math.max(20, x.gp * 4) * 60;
 // a bar that grows out from the middle: right and green for a plus, left and red for a minus
 const luBar = (v, cap) => v == null ? '<span class="lu-nb"></span>' : `<span class="lu-nb"><i class="${luCls(v)}" style="${v >= 0 ? 'left' : 'right'}:50%;width:${(Math.min(Math.abs(v), cap) / cap * 50).toFixed(1)}%"></i></span>`;
@@ -292,7 +292,7 @@ async function fillLineups(box, tid, evs, sheet) {
   const unitsView = L => {
     const q = luUnitQ(L.G.length), by = sort.units;
     const list = by === 'net' ? L.units.filter(u => u.secs >= q && u.net != null).sort((a, b) => b.net - a.net) : L.units;
-    const top = list.slice(0, 10), cap = Math.max(10, ...top.map(u => Math.abs(u.net || 0)));
+    const top = list.slice(0, 10), cap = 30; // bars fill at ±30, so one wild small sample doesn't shrink the rest
     if (!top.length) return `<p class="lu-none">${by === 'net' ? `No five has played ${Math.round(q / 60)} minutes together yet. Sort by minutes to see them all.` : 'Not enough play-by-play to piece lineups together yet.'}</p>`;
     return `<div class="lu2 lu2-u" role="table" aria-label="Five-man units">
       <div class="lu2-r lu2-hd" role="row"><span role="columnheader">Lineup</span><span role="columnheader">Min</span><span role="columnheader" title="Games these five played together">GP</span><span role="columnheader" title="Points scored per 100 possessions">Off</span><span role="columnheader" title="Points allowed per 100 possessions">Def</span><span role="columnheader" title="Points scored minus allowed, per 100 possessions">Net rating</span><span role="columnheader" title="Plus/minus together">+/−</span></div>
@@ -307,7 +307,7 @@ async function fillLineups(box, tid, evs, sheet) {
   const onoffView = L => {
     const by = sort.onoff, rows = [...L.oo].filter(x => x.on.secs >= 60);
     rows.sort(by === 'swing' ? (a, b) => (luSwingOk(b) - luSwingOk(a)) || ((b.swing ?? -1e9) - (a.swing ?? -1e9)) : (a, b) => b.on.secs - a.on.secs);
-    const cap = Math.max(10, ...rows.map(x => Math.abs(x.swing || 0)));
+    const cap = 30;
     if (!rows.length) return '<p class="lu-none">Not enough play-by-play to work out on/off yet.</p>';
     return `<div class="lu2 lu2-o" role="table" aria-label="On/off">
       <div class="lu2-r lu2-hd" role="row"><span role="columnheader">Player</span><span role="columnheader" title="Minutes on the floor">Min on</span><span role="columnheader" title="Net rating with him on the floor">Net on</span><span role="columnheader" title="Net rating with him on the bench, in games he played">Net off</span><span role="columnheader" title="Net on minus net off">Swing</span></div>
@@ -449,7 +449,7 @@ async function fillOnOff(box, pid, sheet) {
     if (!me || me.netOn == null) { box.innerHTML = head() + '<p class="lu-none">Not enough play-by-play in these games to work out on/off yet.</p>'; knobs(); return; }
     const ok = luSwingOk(me), peers = oo.filter(x => luSwingOk(x) && x.swing != null).sort((a, b) => b.swing - a.swing), rank = peers.findIndex(x => x.id === me.id) + 1;
     const say = v => v >= 0.05 ? `outscore teams by ${Math.abs(v).toFixed(1)}` : v <= -0.05 ? `are outscored by ${Math.abs(v).toFixed(1)}` : 'break even';
-    const cap = Math.max(10, Math.abs(me.netOn), Math.abs(me.netOff ?? 0));
+    const cap = 30;
     const row = (lab, v, mins) => `<div class="oo-r"><span>${lab}</span>${luBar(v, cap)}<b class="${luCls(v)}">${luSgn(v)}</b><small>${mins} min</small></div>`;
     box.innerHTML = `${head()}
       <div class="oo">
