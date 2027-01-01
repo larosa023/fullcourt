@@ -2365,10 +2365,10 @@ async function openTeam(id) {
       const io = new IntersectionObserver(es => { if (!sheet.alive || !fh.isConnected) { io.disconnect(); return; } if (!es.some(x => x.isIntersecting)) return; io.disconnect(); lazy('franchise').then(m => m.fillFranchise(fh, tm.abbr, String(id))).catch(() => { fh.hidden = true; }); }, { rootMargin: '400px' });
       io.observe(fh); } }
   { const dcBox = $(`#dc-${id}`, sheet.body); if (dcBox) lazy('depth').then(m => m.fillDepth(dcBox, id, evs, athletes, injP)).catch(() => {}); }
-  // lineups and minutes: needs a feed per game, so it loads only once you scroll near it
+  // lineups (five-man units, on/off, minutes): needs a feed per game, so it loads only once you scroll near it
   { const lu = $(`#lu-${id}`, sheet.body);
     if (lu && evs.some(e => e.state === 'post')) {
-      lu.hidden = false; lu.innerHTML = '<div class="card-h"><h4>Lineups &amp; minutes</h4></div><div class="sk" style="height:220px;border-radius:12px"></div>';
+      lu.hidden = false; lu.innerHTML = '<div class="card-h"><h4>Lineups</h4></div><div class="sk" style="height:220px;border-radius:12px"></div>';
       const io = new IntersectionObserver(es => { if (!sheet.alive || !lu.isConnected) { io.disconnect(); return; } if (!es.some(x => x.isIntersecting)) return; io.disconnect(); lazy('rotation').then(m => m.fillLineups(lu, String(id), evs, sheet)).catch(e => { console.warn('lineups', e); lu.hidden = true; }); }, { rootMargin: '400px' });
       io.observe(lu); // a closed panel's card leaves the page, which wakes the observer to let go
     } }
@@ -2471,6 +2471,7 @@ async function openPlayer(id) {
     </table></div></div>` : `<div class="empty"><b>No stats yet this season</b></div>`}
     <div class="pl-trends" id="plTrend-${id}"><div class="sk" style="height:250px"></div></div>
     ${glog}
+    ${glEvents?.length ? `<div class="card lu-card oo-card" id="plOO-${id}" style="--tc:${tc}"><div class="card-h"><h4>On/off</h4></div><div class="sk" style="height:150px;border-radius:12px"></div></div>` : ''}
     <section class="card career" data-fill="shots">
       <button class="career-h" data-careertoggle aria-expanded="false" title="Show"><span><b>Shot profile</b><small>Where he shoots from and how well, last 5 or 10 games</small></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
       <div class="career-b"><div class="career-in"></div></div>
@@ -2505,6 +2506,10 @@ async function openPlayer(id) {
   if (watchNote(id, S.watchInfo[id])) renderWatch(true); // a saved player's card on Scores takes today's numbers
   const tb = $(`#plTrend-${id}`, sheet.body);
   if (tb) playerTrends(id, tb, sAvg);
+  // on/off: needs a feed per game, so it loads only once you scroll near it
+  { const oo = $(`#plOO-${id}`, sheet.body);
+    if (oo) { const io = new IntersectionObserver(es => { if (!sheet.alive || !oo.isConnected) { io.disconnect(); return; } if (!es.some(x => x.isIntersecting)) return; io.disconnect(); lazy('rotation').then(m => m.fillOnOff(oo, String(id), sheet)).catch(e => { console.warn('on/off', e); oo.hidden = true; }); }, { rootMargin: '400px' });
+      io.observe(oo); } }
   // game log + career start open (and load right away); tap the header to minimize
   $$('.career', sheet.body).forEach(car => {
     const tg = $('[data-careertoggle]', car);
@@ -3353,7 +3358,7 @@ function saveImage({ blob, name }) {
   toast('Image saved to your downloads');
 }
 
-const NEWS_LATEST = '2026-12-31i'; // must match the first entry in m/news.js
+const NEWS_LATEST = '2027-01-01a'; // must match the first entry in m/news.js
 const NEWS_KEY = 'fc-news-seen';
 function markNews() { $$('.news-dot').forEach(d => { d.hidden = lsGet(NEWS_KEY) === NEWS_LATEST; }); }
 

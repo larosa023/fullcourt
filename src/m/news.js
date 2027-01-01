@@ -1,6 +1,10 @@
 /* ---------------- what's new ---------------- */
 // newest first; bump the first entry's id when adding updates so the dot shows again
 const UPDATES = [
+  { id: '2027-01-01a', date: 'Jan 1', items: [
+    ['Lineup stats', 'A team page\'s Lineups card now rates every five-man group by points scored and allowed per 100 possessions, shows how the team does with each player on the floor and on the bench, and sorts by minutes or net rating. Pick the last 5 or 10 games or the whole season. The minutes grid is still there in its own tab.'],
+    ['On/off on player pages', 'Each player page shows how his team does with him on and off the floor, and where his swing ranks on the team.'],
+  ] },
   { id: '2026-12-31i', date: 'Dec 31', items: [
     ['Pictures in the chat', 'Tap the picture button, paste one in, or drag it onto the chat. GIFs keep moving. Tap a picture to see it full size.'],
   ] },
