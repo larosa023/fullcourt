@@ -153,7 +153,7 @@ await espn('NBA player stats', `${WEB}/nba/athletes/1966/stats`, d => need((d.ca
 await espn('NBA game log', `${WEB}/nba/athletes/1966/gamelog`, d => need(d.seasonTypes || d.events, 'no games'));
 await espn('NBA league leaders (byathlete)', `${WEB}/nba/statistics/byathlete?region=us&lang=en&contentorigin=espn&isqualified=true&page=1&limit=50&sort=offensive.avgPoints:desc`, d => need((d.athletes || []).length > 10 && (d.categories || []).length > 0, 'no players or stat categories'));
 await espn('NBA injuries', `${SITE}/nba/injuries`, d => need(Array.isArray(d.injuries), 'no injuries list'));
-await espn('NBA transactions', `${SITE}/nba/transactions?limit=20`, d => need(Array.isArray(d.transactions), 'no transactions list'));
+await espn('NBA transactions', `${SITE}/nba/transactions?limit=20&dates=${new Date(now - 365 * 864e5).toISOString().slice(0, 10).replace(/-/g, '')}-${new Date(now).toISOString().slice(0, 10).replace(/-/g, '')}`, d => need((d.transactions || []).length > 0, 'no moves in the last year'));
 await espn('Scores ticker (header)', 'https://site.web.api.espn.com/apis/v2/scoreboard/header?sport=basketball&league=nba', d => need(Array.isArray(d.sports), 'no sports list'));
 await espn('WNBA scoreboard', `${SITE}/wnba/scoreboard`, d => need(Array.isArray(d.events), 'no events list'));
 await espn('WNBA standings', `${STD}/wnba/standings`, d => need((d.children || []).flatMap(c => c.standings?.entries || []).length >= 12, 'fewer than 12 teams'));

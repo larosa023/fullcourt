@@ -3889,7 +3889,8 @@ function advTeams(d, sides) {
 /* ---------------- roster moves (shared by the Moves tab and team pages) ---------------- */
 let movesP = null;
 function loadMoves() {
-  if (!movesP) movesP = getJSON(`${API}/transactions?limit=200`, { timeout: 15000 }).then(d => (d.transactions || []).filter(t => t.description)).catch(e => { movesP = null; throw e; });
+  // asked for by dates: on its own, ESPN's list only covers this calendar year and is empty every January 1
+  if (!movesP) movesP = getJSON(`${API}/transactions?limit=200&dates=${addDays(etNow().ymd, -365)}-${etNow().ymd}`, { timeout: 15000 }).then(d => (d.transactions || []).filter(t => t.description)).catch(e => { movesP = null; throw e; });
   return movesP;
 }
 const moveKind = t => /trade|acquired|in exchange/i.test(t) ? 'trade' : /waiv|releas|reassign|assigned to|recalled/i.test(t) ? 'waive' : /sign|re-sign|extension|claimed/i.test(t) ? 'sign' : 'other';
