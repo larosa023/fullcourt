@@ -114,6 +114,6 @@ async function fillH2H(el) {
       <div class="h2h-sum"><b>${lead}</b><span>${plural(meet.length, 'meeting')} · ${esc(H.abbr || '')} ${avg('pf')}, ${esc(A.abbr || '')} ${avg('pa')} per game${thisS.length ? ` · this season ${esc(H.abbr || '')} ${tsW}-${thisS.length - tsW}` : ''}</span></div>
       <div class="h2h-list">${meet.slice(0, 8).map(row).join('')}</div>`;
     S.h2hHTML[key] = html;
-    if (el.isConnected) { el.innerHTML = html; el.hidden = false; }
+    if (el.isConnected) { el.innerHTML = html; el.removeAttribute('data-wait'); }
   } catch (e) { el.remove(); }
 }

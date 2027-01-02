@@ -3,7 +3,7 @@ async function renderAdvLeader(c, silent) {
   const body = $('#leadBody'), keepY = silent ? scrollY : null;
   if (!silent) body.innerHTML = `<div class="lead-grid"><div class="sk" style="height:420px;border-radius:20px"></div><div class="sk" style="height:520px"></div></div>`;
   let rows;
-  try { [rows] = await Promise.all([leagueTable(), loadStandings().catch(() => null), ensureTeamColors()]); }
+  try { [rows] = await Promise.all([leagueTable(true), loadStandings().catch(() => null), ensureTeamColors()]); }
   catch (e) { body.innerHTML = `<div class="empty"><b>Leaders didn't load</b>The stats feed may be busy.<br><button class="btn" data-retry="leaders">Try again</button></div>`; return; }
   if (leadCats()[S.leadKey] !== c) return;
   const maxGp = Math.max(1, ...rows.map(r => r.gp || 0));

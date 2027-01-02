@@ -37,6 +37,13 @@ if (TEAMS.length < 30) throw new Error('team list missing');
 
 const COLS = ['g', 'p', 't', 's', 'min', 'pts', 'reb', 'ast', 'stl', 'blk', 'tov', 'fgm', 'fga', 'tpm', 'tpa', 'ftm', 'fta', 'oreb', 'pf', 'pm'];
 const LABEL = { MIN: 'min', PTS: 'pts', REB: 'reb', AST: 'ast', STL: 'stl', BLK: 'blk', TO: 'tov', OREB: 'oreb', PF: 'pf', '+/-': 'pm' };
+// a season without some of its games (and their rows), everything renumbered
+function without(S, drop) {
+  const at = S.games.id.map(() => -1); let n = 0; S.games.id.forEach((_, i) => { if (!drop(i)) at[i] = n++; });
+  const games = Object.fromEntries(Object.entries(S.games).map(([k, v]) => [k, v.filter((_, i) => at[i] >= 0)])), rows = S.r.g.map(g => at[g] >= 0);
+  const r = Object.fromEntries(Object.entries(S.r).map(([k, v]) => [k, v.filter((_, i) => rows[i])])); r.g = r.g.map(g => at[g]);
+  return { ...S, games, r, dnp: Object.fromEntries(Object.entries(S.dnp || {}).filter(([g]) => at[g] >= 0).map(([g, v]) => [at[g], v])) };
+}
 const int = v => { const n = parseInt(String(v ?? '').replace('+', ''), 10); return Number.isFinite(n) ? n : 0; };
 
 // ---- box scores ESPN has empty ----
@@ -90,7 +97,7 @@ async function fillGaps(S) {
 
 async function season(Y) {
   const file = `${OUT}/gl/${Y}.json`;
-  const old = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
+  let old = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
   // v2 takes overtimes from the schedule (the game summary doesn't say) and marks seasons ESPN has no plus-minus for;
   // an older finished season is brought up to date from the schedule alone
   if (old?.done && Y < CUR && old.v >= 2) { const n = await fillGaps(old); if (n) writeFileSync(file, JSON.stringify(old)); console.log(Y, 'kept', n ? `(${n} empty box scores filled)` : ''); return old; }
@@ -103,6 +110,9 @@ async function season(Y) {
       sched.set(String(ev.id), { st: st === 5 ? 5 : st, date: ev.date, per: c.status?.period || 4 });
     }
   });
+  // the league corrects stat lines for a few days after a game (a rebound here, a steal there): read the last 10 days again.
+  // The first run with this reads the whole season again, for the corrections already missed
+  const before = old; if (old && Y === CUR && sched.size >= old.games.id.length) { const back = new Date(Date.now() - 10 * 864e5).toISOString().slice(0, 10).replace(/-/g, ''); old = old.fix ? without(old, i => old.games.d[i] >= +back) : null; }
   const have = new Set(old ? old.games.id.map(String) : []);
   const todo = [...sched.keys()].filter(id => !have.has(id));
   console.log(Y, sched.size, 'games,', todo.length, 'to fetch');
@@ -156,7 +166,9 @@ async function season(Y) {
   const done = Y < CUR && sched.size > 0 && G.id.length >= sched.size;
   // ESPN has plus-minus from 2007-08; before that every line says 0
   const nopm = R.pm.length > 0 && R.pm.every(v => v === 0);
-  const out = { v: 2, y: Y, done, nopm, cols: COLS, teams, games: G, players: P, r: R, dnp, bf: old?.bf || [] };
+  const out = { v: 2, y: Y, done, nopm, cols: COLS, teams, games: G, players: P, r: R, dnp, bf: old?.bf || [], ...(Y === CUR ? { fix: 1 } : {}) };
+  // too much missing this time (ESPN wasn't answering): yesterday's file is better than half a season
+  if (before && G.id.length < before.games.id.length - 3) { console.log(Y, 'kept as it was:', G.id.length, 'of', before.games.id.length); return before; }
   await fillGaps(out);
   writeFileSync(file, JSON.stringify(out));
   console.log(Y, 'wrote', G.id.length, 'games,', R.g.length, 'player lines', done ? '(final)' : '');

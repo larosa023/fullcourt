@@ -1628,7 +1628,7 @@ const leadStale = e => !e || Date.now() - e.t > leadTTL() || e.t < (S.leadFinalA
 async function loadLeaders(opts = {}) {
   const c = leadCats()[S.leadKey];
   const silent = !!opts.silent;
-  if (c.adv) { if (silent && !leadStale(S.lt)) return; const y = scrollY; if (silent) { try { await leagueTable(); } catch (e) { return; } } await renderAdvLeader(c, silent); if (silent) window.scrollTo(0, y); leadStamp(); return; }
+  if (c.adv) { if (silent && !leadStale(S.lt)) return; const y = scrollY; if (silent) { try { await leagueTable(true); } catch (e) { return; } } await renderAdvLeader(c, silent); if (silent) window.scrollTo(0, y); leadStamp(); return; }
   if (c.award) {
     const k = 'award-' + c.award; if (silent && !leadStale(S.leadCache[k])) return;
     const y = scrollY;
@@ -1755,7 +1755,7 @@ function toPill(sit, abbrOf) {
 }
 S.sit = {}; S.sitAt = {};
 async function refreshSit() {
-  if (S.view !== 'scores' || document.hidden) return;
+  if (S.view !== 'scores' || document.hidden || stack.length) return; // not while a panel covers the cards
   const live = S.games.filter(g => g.state === 'in' && Date.now() - (S.sitAt[g.id] || 0) > 25000);
   if (!live.length) return;
   const res = await Promise.all(live.map(g => summaryCached(g.id, 15000).then(d => [g.id, situation(d), d.winprobability?.at(-1)?.homeWinPercentage]).catch(() => null)));
@@ -1793,7 +1793,7 @@ function bgInert(on) { for (const el of [$('.mast'), $('main'), $('#tabbar')]) i
 let sheetN = 0;
 function openSheet(title) {
   closeDrawer();
-  if (!stack.length) { sheetFrom = document.activeElement; bgInert(true); }
+  if (!stack.length) { sheetFrom = document.activeElement; bgInert(true); $('#tickerTrack')?._stopGlide?.(); }
   const el = document.createElement('section'), tid = `sheetT${++sheetN}`;
   el.className = 'sheet'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', tid);
   el.innerHTML = `<div class="sheet-grip" aria-hidden="true"><span></span></div>
@@ -1821,6 +1821,7 @@ function popSheet() {
   stack.at(-1)?.el.classList.remove('behind');
   if (!stack.length) {
     $('#scrim').classList.remove('on'); document.documentElement.classList.remove('locked'); bgInert(false);
+    setTimeout(() => { if (!stack.length) { refreshSit(); $('#tickerTrack')?._startGlide?.(); } }, 600);
     const f = sheetFrom; sheetFrom = null; if (f?.isConnected && !$('.pop:not([hidden])')) try { f.focus({ preventScroll: true }); } catch (e) {}
   }
 }
@@ -1891,7 +1892,7 @@ async function openGame(id, opts = {}) {
   const load = async () => {
     if (!sheet.alive) return;
     let d;
-    try { d = await getJSON(`${API}/summary?event=${id}`); }
+    try { d = await getJSON(`${API}/summary?event=${id}`); S.sum[id] = { d, t: Date.now(), fin: d.header?.competitions?.[0]?.status?.type?.state === 'post' }; }
     catch (e) {
       if (first) sheet.body.innerHTML = `<div class="empty"><b>Game details didn't load</b><button class="btn" data-close-retry>Close</button></div>`;
       sheet.timers.push(setTimeout(() => whenShown(load), 20000));
@@ -1926,12 +1927,12 @@ async function openGame(id, opts = {}) {
         <div class="gh-band"><i style="background:${teamColor(sides[0].id)}"></i><i style="background:${teamColor(sides[1].id)}"></i></div>
         <div class="gh-main">
           <button class="gh-team" data-team="${sides[0].id}">${logo(sides[0].abbr, 120)}<b>${esc(sides[0].short)}</b><span>${esc(sides[0].rec)} · Away</span>${sitOf(sides[0])}</button>
-          <div class="gh-score">${pre ? `<span class="tip" style="font-size:26px;white-space:nowrap">${esc(fmtTime(g.date))}</span>` : `<span class="score" style="${!sides[0].winner && g.state === 'post' ? 'color:var(--muted)' : ''}">${esc(sides[0].score)}</span><span class="sep"></span><span class="score" style="${!sides[1].winner && g.state === 'post' ? 'color:var(--muted)' : ''}">${esc(sides[1].score)}</span>`}</div>
+          <div class="gh-mid"><div class="gh-score">${pre ? `<span class="tip" style="font-size:26px;white-space:nowrap">${esc(fmtTime(g.date))}</span>` : `<span class="score" style="${!sides[0].winner && g.state === 'post' ? 'color:var(--muted)' : ''}">${esc(sides[0].score)}</span><span class="sep"></span><span class="score" style="${!sides[1].winner && g.state === 'post' ? 'color:var(--muted)' : ''}">${esc(sides[1].score)}</span>`}</div>${g.state !== 'post' ? watchRows(d, sides) : ''}</div>
           <button class="gh-team" data-team="${sides[1].id}">${logo(sides[1].abbr, 120)}<b>${esc(sides[1].short)}</b><span>${esc(sides[1].rec)} · Home</span>${sitOf(sides[1])}</button>
         </div>
         <div class="gh-status"><span class="status${live ? ' live' : ''}">${live ? '<span class="dot on"></span>' : ''}${esc(pre ? fmtLocal(g.date, { weekday: 'long', month: 'short', day: 'numeric' }) : statusText(g))}${toPill(sit, tid => sides.find(x => x.id === tid)?.abbr || '')}</span>
         <span>${esc([d.gameInfo?.venue?.fullName, d.gameInfo?.venue?.address?.city].filter(Boolean).join(', '))}${d.gameInfo?.attendance ? ` · ${Number(d.gameInfo.attendance).toLocaleString()} fans` : ''}</span>
-        ${g.state === 'post' && (d.videos || []).length ? `<button class="gh-hl" data-replay="${esc(id)}|${etYmd(comp.date)}">${PLAY_ICON}Highlights in Replay</button>` : g.state === 'post' && (IS_C || IS_W) ? `<span data-hlslot="${esc(id)}|${etYmd(comp.date)}" hidden></span>` : g.state === 'in' && (d.videos || []).length ? `<button class="gh-hl" data-cliptop>${PLAY_ICON}${Math.min(20, d.videos.length)} highlight${d.videos.length === 1 ? '' : 's'} so far</button>` : ''}</div>
+        ${pre ? '' : refsHTML(d, 0)}<div class="gh-c">${g.state === 'post' && (d.videos || []).length ? `<button class="gh-hl" data-replay="${esc(id)}|${etYmd(comp.date)}">${PLAY_ICON}Highlights in Replay</button>` : g.state === 'post' && (IS_C || IS_W) ? `<span data-hlslot="${esc(id)}|${etYmd(comp.date)}" hidden></span>` : g.state === 'in' && (d.videos || []).length ? `<button class="gh-hl" data-cliptop>${PLAY_ICON}${Math.min(20, d.videos.length)} highlight${d.videos.length === 1 ? '' : 's'} so far</button>` : ''}</div>${pre ? '' : refsHTML(d, 1)}</div>
       </div>`;
 
     let side = header, main = '';
@@ -1945,8 +1946,7 @@ async function openGame(id, opts = {}) {
     cur = { d, sides };
     if (!pre) { addChatBtn(sheet, () => cur); sheet._chat?.(); }
     side += wpChart(d, sides);
-    if (g.state !== 'post') side += watchCard(d, sides);
-    if (!pre) side += flowCard(d, sides) + officialsCard(d);
+    if (!pre) side += flowCard(d, sides);
     const clips = pre ? [] : clipList(d, live);
 
     if (pre) {
@@ -1960,7 +1960,7 @@ async function openGame(id, opts = {}) {
       </div><div class="pane" id="gpane"></div></div>`;
     }
     // head to head over the last few seasons (filled in once the team schedules load; kept so refreshes don't flicker)
-    { const k = `${sides[0].id}|${sides[1].id}|${id}`, h = S.h2hHTML?.[k]; if (h !== '') side += `<section class="card h2h-card" data-h2h="${k}"${h ? '' : ' hidden'}>${h || ''}</section>`; }
+    { const k = `${sides[0].id}|${sides[1].id}|${id}`, h = S.h2hHTML?.[k]; if (h !== '') side += `<section class="card h2h-card" data-h2h="${k}"${h ? '' : ' data-wait'}>${h || ''}</section>`; }
     // a live game reloads every 15 seconds: when nothing on the page changed (a timeout, halftime), leave it alone,
     // and when it did, keep where each sideways-scrolling piece (the box score table, the tabs) was scrolled to
     const html = `<div class="g-layout"><div class="g-side">${side}</div><div class="g-main">${main}</div></div>`;
@@ -1985,7 +1985,10 @@ async function openGame(id, opts = {}) {
       const lsNow = $$('table.ls td', lay); if (canMove() && lsNow.length === lsWas.length) lsNow.forEach((x, i) => { if (x.textContent !== lsWas[i] && /\d/.test(x.textContent)) x.animate([{ background: 'color-mix(in oklab, var(--accent) 30%, transparent)', color: 'var(--accent)' }, { background: 'color-mix(in oklab, var(--accent) 30%, transparent)', color: 'var(--accent)', offset: .3 }, {}], { duration: 1600, easing: 'ease-out' }); });
     } else if (fresh) sheet.body.innerHTML = html;
     if (fresh) $$('.g-layout .wp, .g-layout .flow', sheet.body).forEach(drawIn);
-    { const h2 = fresh && $('[data-h2h]', sheet.body); if (h2 && !S.h2hHTML?.[h2.dataset.h2h]) lazy('h2h').then(m => m.fillH2H(h2)).catch(() => {}); }
+    { const h2 = fresh && $('[data-h2h]', sheet.body); if (h2 && !S.h2hHTML?.[h2.dataset.h2h]) {
+      // four seasons of schedules: only once you scroll down to it
+      const io = new IntersectionObserver(es => { if (!es.some(e => e.isIntersecting)) return; io.disconnect(); lazy('h2h').then(m => m.fillH2H(h2)).catch(() => h2.remove()); }, { root: sheet.body, rootMargin: '250px 0px' }); io.observe(h2);
+    } }
     // college and WNBA: ESPN often has no video, but a YouTube one may be in Replay
     const hls = fresh && $('[data-hlslot]', sheet.body);
     if (hls) lazy('replay').then(m => m.rpHasVideo(id)).then(ok => { if (ok && hls.isConnected) hls.outerHTML = `<button class="gh-hl" data-replay="${hls.dataset.hlslot}">${PLAY_ICON}Watch in Replay</button>`; }).catch(() => {});
@@ -2726,7 +2729,7 @@ function renderTicker() {
   // back from there when they let go. On phones (no ticker), off screen, or with reduced motion it doesn't run at all.
   const SPEED = 27; // px a second
   let hover = false, held = false, touchT = 0, onScreen = true, wide = innerWidth > 760, anims = [];
-  const awake = () => wide && onScreen && !reduced;
+  const awake = () => wide && onScreen && !reduced && !stack.length; // (a panel over the page holds it still too)
   const half = () => { if (!tr._half) { const a = $('#tkA'); tr._half = a ? a.offsetWidth + (parseFloat(getComputedStyle(tr).columnGap) || 0) : 0; } return tr._half; };
   const stop = () => {
     if (!anims.length) return;
@@ -3358,7 +3361,7 @@ function saveImage({ blob, name }) {
   toast('Image saved to your downloads');
 }
 
-const NEWS_LATEST = '2027-01-01a'; // must match the first entry in m/news.js
+const NEWS_LATEST = '2027-01-01n'; // must match the first entry in m/news.js
 const NEWS_KEY = 'fc-news-seen';
 function markNews() { $$('.news-dot').forEach(d => { d.hidden = lsGet(NEWS_KEY) === NEWS_LATEST; }); }
 
@@ -3469,9 +3472,11 @@ function todayDot() {
 // the league-wide player table is a big download (every player's season line), so the last one is kept on the device and
 // reused while it's still fresh (same rules as Leaders: 10 minutes, 1 while games are live, and never past a game going final)
 const LT_KEY = () => lsKey('fc-lt');
-async function leagueTable() {
+// live: for the Leaders page, which keeps up during games. Everything else wants season averages, which only move
+// when a game ends, so those reuse the table for half an hour (it's a 6 MB download)
+async function leagueTable(live) {
   if (!S.lt && !S.ltTried) { S.ltTried = true; try { const c = JSON.parse(localStorage.getItem(LT_KEY()) || 'null'); if (c?.rows?.length && c.v === SEASON_QS) S.lt = { t: c.t, rows: c.rows }; } catch (e) {} }
-  if (S.lt && !leadStale(S.lt)) return S.lt.rows;
+  if (S.lt && !(live ? leadStale(S.lt) : Date.now() - S.lt.t > 30 * 60e3 || S.lt.t < (S.leadFinalAt || 0))) return S.lt.rows;
   const d = await getJSON(`${WEB}/statistics/byathlete?region=us&lang=en&contentorigin=espn&isqualified=false&page=1&limit=600&sort=offensive.avgPoints:desc${SEASON_QS}`, { timeout: 25000 });
   const idx = {}; (d.categories || []).forEach(c => { idx[c.name] = c.names; });
   const rows = (d.athletes || []).map(a => {
@@ -3553,6 +3558,8 @@ const glFresh = (c, season) => { const age = Date.now() - c.t; if (season) retur
 const glUrl = k => `${location.origin}/__fc-gl/${encodeURIComponent(k)}`;
 async function glStoreGet(k) { try { if (!self.caches) return null; const r = await (await caches.open(GL_STORE)).match(glUrl(k)); return r ? await r.json() : null; } catch (e) { return null; } }
 function glStorePut(k, v) { try { self.caches?.open(GL_STORE).then(c => c.put(glUrl(k), new Response(JSON.stringify(v), { headers: { 'content-type': 'application/json' } }))).catch(() => {}); } catch (e) {} }
+// for screens that need many players' logs at once: the league-wide file first (m/logpack.js), ESPN for the rest
+const manyLog = pid => lazy('logpack').then(m => m.packLog(pid)).catch(() => null).then(l => l || gameLog(pid));
 function gameLog(pid, season) {
   const k = `fc-gl3:${LG}:${pid}:${season || ''}`, ttl = season ? 864e5 : 2 * 3600e3;
   const m = glMemo.get(k); if (m && Date.now() - m.t < ttl && (season || !m.sig || m.sig === glSig() || !glSig())) return m.p;
@@ -3822,11 +3829,12 @@ function playsList(d, sides, prevLast, F = { kind: 'all', team: 'all', per: 'all
 }
 
 /* ---------------- officials ---------------- */
-function officialsCard(d) {
-  const o = (d.gameInfo?.officials || []).slice().sort((a, b) => (a.order || 9) - (b.order || 9));
-  if (!o.length) return '';
-  return `<div class="card refs"><div class="card-h"><h4>Officials</h4><span class="eyebrow">Referee crew</span></div>
-    <div class="ref-list">${o.map((r, i) => `<span class="ref"><i>${i === 0 ? 'Crew chief' : esc(r.position?.displayName || 'Referee')}</i><b>${esc(r.displayName || r.fullName)}</b></span>`).join('')}</div></div>`;
+// in the score card's bottom corners: the crew chief on the left (0), everyone else on the right (1)
+function refsHTML(d, side) {
+  const o = (d.gameInfo?.officials || []).slice().sort((a, b) => (a.order || 9) - (b.order || 9)).slice(0, 4), part = side ? o.slice(1) : o.slice(0, 1);
+  if (!part.length) return '<span></span>'; // keeps the middle in the middle
+  const roles = [...new Set(part.map(r => r.position?.displayName || 'Referee'))], label = side ? (roles.length === 1 && part.length === 1 ? roles[0] : 'Referees') : 'Crew chief';
+  return `<div class="gh-ref${side ? ' r' : ''}"><i>${esc(label)}</i>${part.map(r => `<b title="${esc(r.displayName || r.fullName)}">${esc(r.displayName || r.fullName)}</b>`).join('')}</div>`;
 }
 
 
@@ -3912,23 +3920,19 @@ const WATCH_LINKS = [
   [/^cbs\b|paramount/i, 'https://www.paramountplus.com/'],
   [/^dazn\b/i, 'https://www.dazn.com/'],
 ];
-function watchCard(d, sides) {
-  const bc = d.header?.competitions?.[0]?.broadcasts || [];
-  if (!bc.length) return '';
-  const groups = [['National', x => x.isNational || /national/i.test(x.market?.type || '')], [`${sides[0].abbr} local`, x => /away/i.test(x.market?.type || '')], [`${sides[1].abbr} local`, x => /home/i.test(x.market?.type || '')]];
-  const seen = new Set();
-  const chip = x => {
-    const name = x.media?.shortName || x.station || ''; if (!name) return '';
-    const url = WATCH_LINKS.find(([re]) => re.test(name))?.[1];
-    const kind = x.type?.shortName === 'Subscription Package' ? 'Package' : x.type?.shortName || '';
-    return url ? `<a class="wt" href="${url}" target="_blank" rel="noopener"><b>${esc(name)}</b>${kind ? `<small>${esc(kind)}</small>` : ''}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg></a>`
-      : `<span class="wt"><b>${esc(name)}</b>${kind ? `<small>${esc(kind)}</small>` : ''}</span>`;
+// under the score: national channels first, then each team's own; the ones with a place to watch online are links
+function watchRows(d, sides) {
+  const bc = d.header?.competitions?.[0]?.broadcasts || []; if (!bc.length) return '';
+  const groups = [['', x => x.isNational || /national/i.test(x.market?.type || '')], [sides[0].abbr, x => /away/i.test(x.market?.type || '')], [sides[1].abbr, x => /home/i.test(x.market?.type || '')]], seen = new Set();
+  const chan = x => {
+    const name = x.media?.shortName || x.station || '', url = WATCH_LINKS.find(([re]) => re.test(name))?.[1];
+    return url ? `<a href="${url}" target="_blank" rel="noopener" title="Watch on ${esc(name)}">${esc(name)}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>` : `<b>${esc(name)}</b>`;
   };
   const rows = groups.map(([label, test]) => {
-    const items = bc.filter(x => test(x) && !seen.has(x.media?.shortName) && seen.add(x.media?.shortName));
-    return items.length ? `<div class="wt-row"><span class="wt-l">${esc(label)}</span><div class="wt-c">${items.map(chip).join('')}</div></div>` : '';
+    const items = bc.filter(x => { const n = x.media?.shortName || x.station; return n && test(x) && !seen.has(n) && seen.add(n); });
+    return items.length ? `<span class="tvr">${label ? `<i>${esc(label)}</i>` : ''}${items.map(chan).join('<u>·</u>')}</span>` : '';
   }).join('');
-  return rows ? `<div class="card watch"><div class="card-h"><h4>Where to watch</h4><span class="eyebrow">Official links open in a new tab</span></div>${rows}</div>` : '';
+  return rows ? `<div class="gh-tv" aria-label="Where to watch">${rows}</div>` : '';
 }
 
 /* ---------------- highlight clips (ESPN) ---------------- */

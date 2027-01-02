@@ -1,6 +1,11 @@
 /* ---------------- what's new ---------------- */
 // newest first; bump the first entry's id when adding updates so the dot shows again
 const UPDATES = [
+  { id: '2027-01-01n', date: 'Jan 1', items: [
+    ['A fuller score card', 'Where to watch is now right under the score, and the officials sit in the bottom corners of the score card. Their separate cards are gone, so the charts and box score move up.'],
+    ['Faster Bets and games', 'Bets downloads about a fifth of what it did, opening a game skips four seasons of old schedules until you scroll to them, and your phone does far less work while a game is open.'],
+    ['Corrected stats', 'Stat lines the league changes after a game are now picked up in Ask, records and Bets.'],
+  ] },
   { id: '2027-01-01a', date: 'Jan 1', items: [
     ['Lineup stats', 'A team page\'s Lineups card now rates every five-man group by points scored and allowed per 100 possessions, shows how the team does with each player on the floor and on the bench, and sorts by minutes or net rating. Pick the last 5 or 10 games or the whole season. The minutes grid is still there in its own tab.'],
     ['On/off on player pages', 'Each player page shows how his team does with him on and off the floor, and where his swing ranks on the team.'],

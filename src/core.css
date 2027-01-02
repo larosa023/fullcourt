@@ -1192,10 +1192,6 @@ html.switching .mast, html.switching .mast * { transition: color .22s ease, back
 .plays .pl-sep:first-child { padding-top: 4px; }
 
 /* officials */
-.ref-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
-.ref { display: grid; gap: 1px; min-width: 0; }
-.ref i { font-style: normal; font-family: var(--mono); font-size: 10.5px; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
-.ref b { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* highlight clips */
 .clips .card-h .eyebrow { text-transform: none; letter-spacing: .02em; }
@@ -1489,17 +1485,6 @@ html.switching .mast, html.switching .mast * { transition: color .22s ease, back
 .career.open .career-in { padding-bottom: 14px; }
 
 /* where to watch */
-.wt-row { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 10px; align-items: start; padding: 8px 0; border-bottom: 1px solid var(--line); }
-.wt-row:last-child { border-bottom: 0; padding-bottom: 0; }
-.wt-l { font-family: var(--mono); font-size: 10.5px; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); padding-top: 6px; }
-.wt-c { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
-.wt { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); font-size: 12.5px; max-width: 100%; color: var(--ink); text-decoration: none; }
-.wt b { font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wt small { font-size: 10.5px; color: var(--muted); white-space: nowrap; }
-.wt svg { width: 12px; height: 12px; color: var(--accent); flex: none; }
-a.wt { transition: border-color .2s, transform .2s var(--ease); }
-a.wt:hover { border-color: var(--accent); transform: translateY(-1px); }
-.watch .card-h .eyebrow { text-transform: none; letter-spacing: .02em; }
 /* settings: hide what's switched off */
 html.no-odds .odds-line, html.no-odds .game .ml, html.no-odds .odds-card, html.no-odds .mvt { display: none !important; }
 /* scores hidden (Settings > Scores, or the eye on the Scores page) */
@@ -1822,3 +1807,18 @@ html.a11y-hc .card, html.a11y-hc .game { border-color: color-mix(in oklab, var(-
 /* live highlights: when each came in, and the ones that just did */
 .ct-at { display: block; margin-top: -3px; font: 500 11px/1.3 var(--mono); color: var(--muted); }
 .ct-new { position: absolute; left: 5px; top: 5px; padding: 1px 6px; border-radius: 4px; background: var(--accent); color: var(--accent-ink); font: 700 10.5px/1.5 var(--mono); font-style: normal; }
+
+/* a panel covers the page: what's behind it holds still, so it isn't redrawn for nothing */
+html.locked :is(main, .mast, #tabbar, #drawer) :is(.dot.on, .sk)::after, html.locked main .to-pill, .sheet.behind :is(.dot.on, .sk)::after { animation-play-state: paused; }
+.h2h-card[data-wait] { visibility: hidden; padding: 0; border: 0; min-height: 1px; box-shadow: none; }
+
+/* score card: where to watch under the score, the officials in the bottom corners */
+.gh-mid { display: grid; justify-items: center; align-content: start; gap: 12px; min-width: 0; }
+.gh-tv { display: grid; gap: 5px; justify-items: center; max-width: 50cqi; }
+.tvr { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 1px 5px; font-size: 12px; line-height: 1.35; }
+.tvr i { font: 600 10.5px var(--mono); color: var(--muted); margin-right: 2px; } .tvr u { text-decoration: none; color: var(--muted); }
+.tvr b, .tvr a { font-weight: 600; color: var(--ink); } .tvr a { display: inline-flex; align-items: center; gap: 2px; text-decoration: none; } .tvr a:hover { color: var(--accent); } .tvr svg { width: 11px; height: 11px; color: var(--accent); }
+.gh-status { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; } .gh-status > span:not(:empty) { grid-column: 1 / -1; }
+.gh-ref { display: grid; gap: 2px; justify-self: start; text-align: left; min-width: 0; max-width: 100%; margin-top: -16px; } .gh-ref.r { justify-self: end; text-align: right; }
+.gh-ref i { font: 500 10px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); } .gh-ref b { font-size: 12px; font-weight: 600; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@container (max-width: 400px) { .gh-status .gh-c { grid-column: 1 / -1; grid-row: 3; } .gh-ref { grid-row: 4; grid-column: 1 / 3; margin-top: 12px; align-self: start; } .gh-ref.r { grid-column: 2 / -1; } .gh-status { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); } }

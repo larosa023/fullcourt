@@ -161,7 +161,7 @@ async function prevOf(pid, yr) {
 }
 async function logOf(pid) {
   if (BD.logs.has(pid)) return BD.logs.get(pid);
-  const p = gameLog(pid).then(l => l.filter(x => x.min > 0)).catch(() => []);
+  const p = manyLog(pid).then(l => l.filter(x => x.min > 0)).catch(() => []);
   BD.logs.set(pid, p);
   return p;
 }
@@ -284,7 +284,7 @@ BD.outPlayed = new Map();
 async function loadOutLogs() {
   const ids = [...new Set([...(BD.outByTeam?.values() || [])].flat().map(o => o.id))].filter(id => !BD.outPlayed.has(id));
   if (!ids.length) return false;
-  await Promise.all(ids.map(async id => { try { const L = await gameLog(id); BD.outPlayed.set(id, new Set(L.map(g => String(g.id)))); } catch (e) {} }));
+  await Promise.all(ids.map(async id => { try { const L = await manyLog(id); BD.outPlayed.set(id, new Set(L.map(g => String(g.id)))); } catch (e) {} }));
   return true;
 }
 function withoutOf(x, o) {

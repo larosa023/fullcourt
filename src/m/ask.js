@@ -1847,7 +1847,7 @@ async function aProps(opts = {}) {
   let cands = rows.filter(r => gameOf(r.teamId) && r.gp >= 3 && (r.min || 0) >= 20 && !outIds.has(String(r.id)));
   if (opts.pid) cands = rows.filter(r => String(r.id) === String(opts.pid));
   else { const by = new Map(); for (const r of cands.sort((a, b) => (b.min || 0) - (a.min || 0))) { const t = String(r.teamId); if ((by.get(t) || 0) < (opts.teamId ? 6 : 4)) { by.set(t, (by.get(t) || 0) + 1); } else r._skip = true; } cands = cands.filter(r => !r._skip); }
-  const logs = await poolMap(cands, 8, r => gameLog(r.id));
+  const logs = await poolMap(cands, 8, r => manyLog(r.id));
   const ideas = [];
   cands.forEach((r, i) => {
     const log = (logs[i] || []).filter(g => g.min > 0);
