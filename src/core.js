@@ -3373,7 +3373,7 @@ function saveImage({ blob, name }) {
   toast('Image saved to your downloads');
 }
 
-const NEWS_LATEST = '2027-01-01p'; // must match the first entry in m/news.js
+const NEWS_LATEST = '2027-01-01q'; // must match the first entry in m/news.js
 const NEWS_KEY = 'fc-news-seen';
 function markNews() { $$('.news-dot').forEach(d => { d.hidden = lsGet(NEWS_KEY) === NEWS_LATEST; }); }
 
@@ -3910,14 +3910,33 @@ function advTeams(d, sides) {
 let movesP = null;
 function loadMoves() {
   // asked for by dates: on its own, ESPN's list only covers this calendar year and is empty every January 1
-  if (!movesP) movesP = getJSON(`${API}/transactions?limit=200&dates=${addDays(etNow().ymd, -365)}-${etNow().ymd}`, { timeout: 15000 }).then(d => (d.transactions || []).filter(t => t.description)).catch(e => { movesP = null; throw e; });
+  if (!movesP) movesP = getJSON(`${API}/transactions?limit=200&dates=${addDays(etNow().ymd, -365)}-${etNow().ymd}`, { timeout: 15000 }).then(d => (d.transactions || []).filter(t => t.description).flatMap(t => moveSplit(t.description).map(description => ({ ...t, description })))).catch(e => { movesP = null; throw e; });
   return movesP;
 }
-const moveKind = t => /trade|acquired|in exchange/i.test(t) ? 'trade' : /waiv|releas|reassign|assigned to|recalled/i.test(t) ? 'waive' : /sign|re-sign|extension|claimed/i.test(t) ? 'sign' : 'other';
-const MOVE_LABEL = { trade: 'Trade', waive: 'Waived / assigned', sign: 'Signing', other: 'Other' };
+const moveKind = t => /^claimed|off waivers/i.test(t) ? 'sign' : /trade|acquired|in exchange/i.test(t) ? 'trade' : /waiv|releas|reassign|assigned|recalled/i.test(t) ? 'waive' : /sign|extension/i.test(t) ? 'sign' : 'other';
+// one line can hold several moves ("Signed A. Waived B."): each becomes its own
+const moveSplit = t => String(t || '').split(/(?<=\.)\s+(?=(?:Signed|Re-signed|Waived|Released|Acquired|Traded|Claimed|Converted|Assigned|Recalled|Activated|Exercised|Received|Fired|Hired|Named|Set|Matched|Tendered)\b)/);
+const MV_POS = '(?:[GFC]|[SP][GF]|CF)(?:\\/[GFC])?s?\\.?', MV_NAME = `(?!${MV_POS} )\\p{Lu}[\\p{L}'’.-]*(?: (?!${MV_POS} )\\p{Lu}[\\p{L}'’.-]*){0,3}`;
+const MV_RE = new RegExp(`(?<![\\p{L}-])(${MV_POS}) (${MV_NAME}(?:(?:, and |, | and )${MV_NAME})*)`, 'gu');
+// "Signed C Orlando Robinson to a rest-of-season contract." becomes a Signed tag, the name in bold, and "Rest of season"
+function moveParts(text) {
+  const k = moveKind(text); let s = text.trim().replace(/\.$/, '').replace(/ (Jr|Sr)$/, ' $1.'), tag = s.match(/^[\w-]+/)?.[0] || 'Move';
+  if (k === 'trade') { s = s.replace(/^(Acquired|Traded) /, '').replace(/ in exchange for /, ' for '); tag = 'Trade'; }
+  else if (/^(Signed|Re-signed|Waived|Released|Claimed|Converted|Assigned|Recalled|Activated|Fired|Hired|Acquired)$/.test(tag)) { s = s.slice(tag.length + 1); if (tag === 'Acquired') tag = 'Claimed'; } else tag = 'Other';
+  let note = '';
+  if (/^(Signed|Re-signed|Converted)$/.test(tag)) { s = s.replace(/^the contract of /, ''); const m = s.match(/^(.*?) to (?:an? )?((?:[\w-]+ ){0,4}?)(contracts?|extension)$/i); if (m) { s = m[1]; note = (m[2] + (/ext/i.test(m[3]) ? 'extension' : '')).trim().replace(/rest-of-season/i, 'rest of season').replace('contract extension', 'extension'); } }
+  else if (tag === 'Claimed') s = s.replace(/ off waivers$/, () => (note = 'off waivers', ''));
+  let h = '', at = 0;
+  for (const m of s.matchAll(MV_RE)) {
+    h += esc(s.slice(at, m.index)); at = m.index + m[0].length; const pos = m[1].replace(/s?\.?$/, '');
+    h += m[2].split(/(, and |, | and )/).map((x, i) => { if (i % 2) return esc(x); const own = x.match(/['’]s$/)?.[0] || ''; return `<b>${esc(own ? x.slice(0, -2) : x)}</b>${own}${own ? '' : ` <small>${pos}</small>`}`; }).join('');
+  }
+  h += esc(s.slice(at)); if (!at && new RegExp(`^${MV_NAME}$`, 'u').test(s)) h = `<b>${h}</b>`; if (h[0] !== '<') h = h[0].toUpperCase() + h.slice(1);
+  return { k, tag, html: h + (note ? ` · ${esc(note[0].toUpperCase() + note.slice(1))}` : '') };
+}
 function moveRow(t, showTeam = true) {
-  const k = moveKind(t.description);
-  return `<div class="mv-row">${showTeam && t.team ? `<button class="mv-tm" data-team="${esc(t.team.id)}">${logo(t.team.abbreviation, 40)}<b>${esc(t.team.abbreviation)}</b></button>` : ''}<div class="mv-txt"><span class="mv-k k-${k}">${MOVE_LABEL[k]}</span><span class="mv-d">${esc(fmtShortDate(t.date))}</span><p>${esc(t.description)}</p></div></div>`;
+  const m = moveParts(t.description);
+  return `<div class="mv-row${showTeam ? ' tm' : ''}">${showTeam && t.team ? `<button class="mv-tm" data-team="${esc(t.team.id)}">${logo(t.team.abbreviation, 40)}<b>${esc(t.team.abbreviation)}</b></button>` : showTeam ? '<span></span>' : ''}<time class="mv-d">${esc(fmtShortDate(t.date))}</time><span class="mv-k k-${m.k}">${esc(m.tag)}</span><p>${m.html}</p></div>`;
 }
 
 /* ---------------- where to watch ---------------- */

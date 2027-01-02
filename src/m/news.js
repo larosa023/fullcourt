@@ -1,6 +1,9 @@
 /* ---------------- what's new ---------------- */
 // newest first; bump the first entry's id when adding updates so the dot shows again
 const UPDATES = [
+  { id: '2027-01-01q', date: 'Jan 1', items: [
+    ['Cleaner roster moves', 'Team pages and the Moves tab show each signing, trade and waiver on its own line, with the names easy to pick out.'],
+  ] },
   { id: '2027-01-01p', date: 'Jan 1', items: [
     ['A better chat', 'Messages show up the moment you send them and the chat opens with the latest ones already there. Messages in a row are grouped, you can see who\'s typing, and a New line marks where you left off.'],
     ['Unread messages', 'The menu shows how many chat messages you haven\'t read.'],

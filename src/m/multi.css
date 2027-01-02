@@ -31,12 +31,13 @@ table.mv-ls { width: 100%; border-collapse: collapse; font-size: 12.5px; font-va
 .mv-wpl { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 10.5px; color: var(--muted); margin-top: -6px; }
 .mv-tops { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .mv-sec { display: grid; gap: 4px; min-width: 0; }
-.mv-row { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 8px; align-items: center; text-align: left; padding: 4px; border-radius: 8px; width: 100%; }
-.mv-row .mini-face { grid-row: span 2; }
-.mv-row span { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mv-row b { font-family: var(--display); font-stretch: 75%; font-weight: 800; font-size: 18px; grid-row: span 2; }
-.mv-row small { font-family: var(--mono); font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-button.mv-row:hover { background: var(--hl-bg); }
+.mvp-row { border-bottom: 1px solid var(--line); row-gap: 12px; display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 8px; align-items: center; text-align: left; padding: 4px; border-radius: 8px; width: 100%; }
+.mvp-row:last-child { border-bottom: 0; }
+.mvp-row .mini-face { grid-row: span 2; }
+.mvp-row span { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mvp-row b { font-family: var(--display); font-stretch: 75%; font-weight: 800; font-size: 18px; grid-row: span 2; }
+.mvp-row small { font-family: var(--mono); font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+button.mvp-row:hover { background: var(--hl-bg); }
 .mv-none { font-size: 12px; color: var(--muted); }
 .mv-play { display: grid; grid-template-columns: 62px 1fr auto; gap: 8px; font-size: 12.5px; padding: 4px 0; border-bottom: 1px solid var(--line); }
 .mv-play:last-child { border-bottom: 0; }

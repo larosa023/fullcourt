@@ -14,7 +14,7 @@ async function fillTeamExtras(id, evs, box) {
     return { id: l.athlete?.id, name: l.athlete?.displayName, short: l.athlete?.shortName, pos: l.athlete?.position?.abbreviation || '', gp: v.gamesPlayed, v };
   }).filter(p => p.id);
   const games = evs.filter(e => e.state === 'post' && e.my !== '' && e.their !== '').slice(-10).map(e => ({ ...e, my: +e.my, their: +e.their, margin: +e.my - +e.their }));
-  const mine = (moves || []).filter(t => t.team?.id === id).slice(0, 6);
+  const mine = (moves || []).filter(t => t.team?.id === id).slice(0, 8);
   let cat = 'avgPoints', fcat = 'margin';
   const tc = barVars(id);
   const leadersHTML = () => {
