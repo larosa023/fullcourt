@@ -2,8 +2,9 @@
 //   connect  /api/chat?k=<this person's own secret>; the name others see for them is made from it, so nobody can post
 //            or delete as someone else
 //   pictures are posted to /api/chat/pic first; a message then names the picture it carries (p: 'id|width|height')
-//   in:   say { n, f, x, c, g, p }  re { to, e, on }  b { e }  del { id }  rep { id }
-//   out:  all { you, n, list, re }  say {...}  re { to, e, u, on }  b { e }  gone { id }  n { n }  no { why }
+//   /api/chat/last?s=<id> says how many messages are newer than that one (for the unread count)
+//   in:   say { n, f, x, c, g, p, q } (q: the sender's own mark, handed back so it can match it up)  ty { n, g }  re { to, e, on }  b { e }  del { id }  rep { id }
+//   out:  ty { u, n, g }  all { you, n, list, re }  say {...}  re { to, e, u, on }  b { e }  gone { id }  n { n }  no { why }
 const KEEP = 400, DAYS = 7, PEOPLE = 1000, SAME = 6, REPORTS = 2, BIG = 1.6e6, EMO = ['🔥', '😤', '😂', '💀', '👏'];
 const all = (ctx, q, ...a) => ctx.storage.sql.exec(q, ...a).toArray();
 const tables = ctx => ctx.storage.sql.exec(`CREATE TABLE IF NOT EXISTS say (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, u TEXT NOT NULL, n TEXT NOT NULL, f TEXT NOT NULL, x TEXT NOT NULL, c TEXT NOT NULL, g TEXT NOT NULL);
@@ -35,6 +36,10 @@ export async function picture(ctx, req) {
   return say({ ok: true, id });
 }
 
+export function last(ctx, req) {
+  tables(ctx); const s = Math.max(0, parseInt(new URL(req.url).searchParams.get('s') || '0', 10) || 0), r = all(ctx, 'SELECT COUNT(*) AS n, MAX(id) AS id FROM say WHERE id > ?', s)[0];
+  return new Response(JSON.stringify({ ok: true, n: r.n, id: r.id || s }), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+}
 export async function join(ctx, req) {
   const k = new URL(req.url).searchParams.get('k') || '';
   if (req.headers.get('upgrade') !== 'websocket' || !/^[0-9a-f]{32}$/.test(k)) return new Response('Not found', { status: 404 });
@@ -50,26 +55,30 @@ export async function join(ctx, req) {
   return new Response(null, { status: 101, webSocket: theirs });
 }
 // post as fast as you like; this ceiling (100 messages in 10 seconds) only stops a script using up the service's free day
-const pace = new Map();
+const pace = new Map(), sent = new Map();
 function slow(ip, what, max) { const k = ip + what, now = Date.now(), p = pace.get(k); if (!p || now - p.at > 10e3) { if (pace.size > 5000) pace.clear(); pace.set(k, { at: now, n: 1 }); return false; } return ++p.n > max; }
 export function message(ctx, ws, text) {
   if (typeof text !== 'string' || text.length > 2000) return;
   let m; try { m = JSON.parse(text); } catch (e) { return; }
-  const { u, ip } = ws.deserializeAttachment(), now = Date.now(), no = why => ws.send(JSON.stringify({ t: 'no', why }));
+  const { u, ip } = ws.deserializeAttachment(), now = Date.now(), q = /^[a-z0-9]{1,12}$/.test(m?.q || '') ? m.q : undefined, no = why => ws.send(JSON.stringify({ t: 'no', why, q }));
   tables(ctx); grow(ctx);
   if (m?.t === 'say') {
     const x = clean(m.x, 300), n = clean(m.n, 20), pic = /^([0-9a-f]{24})\|\d{1,4}\|\d{1,4}$/.exec(m.p || '');
     if (pic && !all(ctx, 'SELECT 1 FROM pic WHERE id = ? AND u = ?', pic[1], u).length) return no('That picture didn\'t arrive. Try it again');
     if ((!x && !pic) || !n) return;
+    // the same message again (a retry after the line dropped): hand back the one that's already there
+    if (q && sent.has(u + q)) { const r = all(ctx, 'SELECT * FROM say WHERE id = ?', sent.get(u + q))[0]; if (r) ws.send(JSON.stringify({ t: 'say', ...r, q })); return; }
     if (slow(ip, 's', 100)) return no('Slow down a little');
     if (link(x) || link(n)) return no('Links can\'t be posted here');
     if (/^(admin|administrator|moderator|mod|fullcourt|official|you)$/i.test(n.replace(/[^\p{L}]/gu, ''))) return no('Pick a different name');
     const r = { u, n, f: /^[A-Z]{2,5}$/.test(m.f || '') ? m.f : '', x, c: clean(m.c, 12), g: clean(m.g, 16), p: pic ? m.p : '' };
     const { id } = all(ctx, 'INSERT INTO say (at, u, n, f, x, c, g, p) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id', now, r.u, r.n, r.f, r.x, r.c, r.g, r.p)[0];
     if (id % 25 === 0) { ctx.storage.sql.exec('DELETE FROM say WHERE id <= ?', id - KEEP); sweep(ctx); }
-    tell(ctx, { t: 'say', id, at: now, ...r }); ctx.storage.getAlarm().then(a => a || ctx.storage.setAlarm(now + 864e5)); return;
+    if (q) { if (sent.size > 500) sent.clear(); sent.set(u + q, id); }
+    tell(ctx, { t: 'say', id, at: now, ...r, q }); ctx.storage.getAlarm().then(a => a || ctx.storage.setAlarm(now + 864e5)); return;
   }
   if (slow(ip, 't', 200)) return no('Slow down a little');
+  if (m?.t === 'ty') { const n = clean(m.n, 20); if (n) tell(ctx, { t: 'ty', u, n, g: clean(m.g, 16) }, ws); return; }
   if (m?.t === 'b' && EMO.includes(m.e)) return tell(ctx, { t: 'b', e: m.e }, ws);
   if (m?.t === 're' && EMO.includes(m.e) && /^[mp]\d{1,20}$/.test(m.to)) {
     if (m.on) ctx.storage.sql.exec('INSERT OR IGNORE INTO re (t, e, u, at) VALUES (?, ?, ?, ?)', m.to, m.e, u, now); else ctx.storage.sql.exec('DELETE FROM re WHERE t = ? AND e = ? AND u = ?', m.to, m.e, u);

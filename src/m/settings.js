@@ -23,7 +23,7 @@ function setPref(k, on) {
   if (k === 'scores') hideChanged(); else if (k === 'awake') awakeSync(); else if (k === 'news' && on) renderNews();
 }
 /* export / import: everything you've saved, minus caches the site rebuilds by itself */
-const DATA_SKIP = /^fc-(gl\d*:|bk-|pbp-|cids|starts-|cup-|al-|app-skip|bd-signals|legms|sync)/;
+const DATA_SKIP = /^fc-(gl\d*:|bk-|pbp-|cids|starts-|cup-|al-|app-skip|bd-signals|legms|sync|chat-)/;
 function exportData() {
   const data = {};
   try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('fc-') && !DATA_SKIP.test(k)) data[k] = localStorage.getItem(k); } } catch (e) {}

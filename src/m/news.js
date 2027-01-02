@@ -1,6 +1,10 @@
 /* ---------------- what's new ---------------- */
 // newest first; bump the first entry's id when adding updates so the dot shows again
 const UPDATES = [
+  { id: '2027-01-01p', date: 'Jan 1', items: [
+    ['A better chat', 'Messages show up the moment you send them and the chat opens with the latest ones already there. Messages in a row are grouped, you can see who\'s typing, and a New line marks where you left off.'],
+    ['Unread messages', 'The menu shows how many chat messages you haven\'t read.'],
+  ] },
   { id: '2027-01-01n', date: 'Jan 1', items: [
     ['A fuller score card', 'Where to watch is now right under the score, and the officials sit in the bottom corners of the score card. Their separate cards are gone, so the charts and box score move up.'],
     ['Faster Bets and games', 'Bets downloads about a fifth of what it did, opening a game skips four seasons of old schedules until you scroll to them, and your phone does far less work while a game is open.'],

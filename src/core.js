@@ -1815,7 +1815,7 @@ function openSheet(title) {
 }
 function popSheet() {
   const s = stack.pop(); if (!s) return;
-  s.alive = false; stack.at(-1)?._chat?.(); s.timers.forEach(clearTimeout); if (s.live) awakeSync();
+  s.alive = false; s.gone?.(); stack.at(-1)?._chat?.(); s.timers.forEach(clearTimeout); if (s.live) awakeSync();
   s.el.style.transform = ''; s.el.classList.remove('open');
   setTimeout(() => { s.el.remove(); advPrune(true); }, 520);
   stack.at(-1)?.el.classList.remove('behind');
@@ -2643,8 +2643,20 @@ function openChat(sheet, now) {
     if (a) $('.sheet-title', c.el).textContent = `${a.abbr} ${a.score ?? ''} – ${h.score ?? ''} ${h.abbr}${st?.type?.state === 'in' ? ` · ${perLabel(st.period || 1)} ${st.displayClock || ''}` : ''}`;
     lazy('chat').then(m => { if (c.alive) m.drawChat(pane, d, sides); }).catch(() => { pane.innerHTML = '<p class="out-none">The chat is unavailable right now.</p>'; });
   };
+  c.gone = () => lazy('chat').then(m => m.ctHang()).catch(() => {});
   if (sheet) sheet._chat = draw; draw();
 }
+// unread messages, on the menu: once you've joined, asked for every minute and a half while Fullcourt is on screen
+function chatUnread(n) {
+  const t = n > 99 ? '99+' : String(n);
+  $$('[data-chat]').forEach(b => { let e = $('.chat-n', b); if (!n) { e?.remove(); return; } if (!e) { e = document.createElement('em'); e.className = 'chat-n'; ($('b', b) || b).append(e); } e.textContent = t; });
+  $$('[data-navmore], #menuBtn').forEach(b => b.classList.toggle('has-chat', !!n));
+}
+async function chatPeek() {
+  if (document.hidden || IS_MINI || $('.chat-sheet') || !/"k":"[0-9a-f]{32}"/.test(lsGet('fc-chat') || '') || !lsGet('fc-chat-seen')) return;
+  try { const r = await fetch(`${FC_API}/api/chat/last?s=${lsGet('fc-chat-seen')}`, { cache: 'no-store' }), j = await r.json(); if (j.ok && !$('.chat-sheet')) chatUnread(j.n); } catch (e) {}
+}
+setTimeout(chatPeek, 6000); setInterval(chatPeek, 90e3); document.addEventListener('visibilitychange', () => { if (!document.hidden) chatPeek(); });
 function addChatBtn(sheet, now) {
   const bar = $('.sheet-bar', sheet.el); if (!bar || $('[data-gchat]', bar)) return;
   const b = document.createElement('button'); b.className = 'icon-btn'; b.dataset.gchat = ''; b.title = 'Chat'; b.setAttribute('aria-label', 'Chat'); b.innerHTML = CHAT_ICON;
@@ -3361,7 +3373,7 @@ function saveImage({ blob, name }) {
   toast('Image saved to your downloads');
 }
 
-const NEWS_LATEST = '2027-01-01n'; // must match the first entry in m/news.js
+const NEWS_LATEST = '2027-01-01p'; // must match the first entry in m/news.js
 const NEWS_KEY = 'fc-news-seen';
 function markNews() { $$('.news-dot').forEach(d => { d.hidden = lsGet(NEWS_KEY) === NEWS_LATEST; }); }
 

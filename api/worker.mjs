@@ -7,7 +7,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { vapid, cleanSub, saveSub, subKey, sendTest, status, check } from './push/service.mjs';
 import { handle, MAX } from './sync.mjs';
-import { join, message, bye, tidy, picture } from './chat.mjs';
+import { join, message, bye, tidy, picture, last } from './chat.mjs';
 import scores from './scores.mjs';
 import game from './game.mjs';
 
@@ -52,7 +52,7 @@ export class Sync extends DurableObject {
 }
 
 export class Room extends DurableObject {
-  async fetch(req) { return new URL(req.url).pathname.startsWith('/api/chat/pic') ? picture(this.ctx, req) : join(this.ctx, req); }
+  async fetch(req) { const p = new URL(req.url).pathname; return p.startsWith('/api/chat/pic') ? picture(this.ctx, req) : p === '/api/chat/last' ? last(this.ctx, req) : join(this.ctx, req); }
   async webSocketMessage(ws, text) { message(this.ctx, ws, text); }
   async webSocketClose(ws) { bye(this.ctx, ws); }
   async webSocketError(ws) { bye(this.ctx, ws); }
@@ -85,7 +85,7 @@ async function route(req, env) {
   // a picture is read by an <img>, which doesn't say where it's from; posting one does
   if (/^\/api\/chat\/pic\/[0-9a-f]{24}$/.test(p) && req.method === 'GET') return one(env.ROOM, 'everyone').fetch(req);
   if (p === '/api/chat/pic' && origin) return +req.headers.get('content-length') > 1.7e6 ? json({ ok: false, error: 'That picture is too big' }, 413) : one(env.ROOM, 'everyone').fetch(req);
-  if (p === '/api/chat') return !origin ? json({ ok: false, error: 'Not from here.' }, 403) : one(env.ROOM, 'everyone').fetch(req);
+  if (p === '/api/chat' || (p === '/api/chat/last' && req.method === 'GET')) return !origin ? json({ ok: false, error: 'Not from here.' }, 403) : one(env.ROOM, 'everyone').fetch(req);
   return json({ ok: false, error: 'Not found' }, 404);
 }
 

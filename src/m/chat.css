@@ -34,3 +34,9 @@
 .ct.over { outline: 2px dashed var(--accent); outline-offset: 6px; border-radius: 12px; }
 .ct-view { width: 100vw; height: 100dvh; max-width: none; max-height: none; padding: 0; border: 0; background: rgb(0 0 0 / .88); display: grid; place-items: center; cursor: zoom-out; } .ct-view img { max-width: 96vw; max-height: 92dvh; object-fit: contain; } .ct-view button { position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); top: max(16px, env(safe-area-inset-top, 0px)); }
 @media (max-width: 760px) { .ct-q button:nth-child(2) { display: none; } }
+.ct-m.more { padding-top: 0; margin-top: -3px; } .ct-m.more .ct-n { display: none; } .ct-m.more .ct-av { visibility: hidden; height: 0; }
+.ct-m.wait .ct-x, .ct-m.wait .ct-pic { opacity: .55; } .ct-m.bad .ct-x { opacity: .55; } .ct-again { font-size: 12px; font-weight: 600; color: var(--live); } .ct-m:is(.wait, .bad) .ct-mo { display: none; }
+.ct-m.big .ct-x { font-size: 34px; line-height: 1.2; }
+.ct-day, .ct-mark { display: flex; align-items: center; gap: 12px; margin: 14px 0 8px; font: 600 11px var(--mono); color: var(--muted); } .ct-day::before, .ct-day::after, .ct-mark::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.ct-list > .ct-day:first-child { margin-top: 2px; } .ct-mark { color: var(--accent); } .ct-mark::after { background: color-mix(in oklab, var(--accent) 50%, var(--line)); }
+.ct-ty { height: 16px; margin: -6px 0; font: 500 12px/16px var(--mono); color: var(--muted); } .ct-ty.on::after { content: '…'; }
